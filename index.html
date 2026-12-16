@@ -128,6 +128,7 @@ table#hist button{padding:3px 10px;font-size:12px}
 </header>
 
 <main>
+  <div id="sharedStatus" class="notes" role="status" aria-live="polite"></div>
   <div id="empty" class="drop">
     <div style="font-size:16px;margin-bottom:6px"><b>Drop your Excel file here</b> or press <b>Upload Excel</b></div>
     <div>Reads the <b>SITES LIST</b> sheet (NOMINATION ID, TERRITORY, TRFS COMPLETION, STATUS, RETURNED DATE, AGEING, SUPPORT NEEDED, ...).<br>Pivot tables and graphs are built automatically.</div>
@@ -467,6 +468,34 @@ function importHistory(f){
     }catch(err){alert('Could not import this history file: '+err.message)}
   };
   r.readAsText(f);
+}
+async function loadSharedHistory(){
+  const status=$('sharedStatus');
+  try{
+    const res=await fetch('./shared-history.json?v='+Date.now(),{cache:'no-store'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    if(!data||data.app!=='bft-to-trfs-weekly'||!Array.isArray(data.snaps))throw new Error('invalid shared history file');
+    const shared=data.snaps.filter(x=>x&&x.id&&Array.isArray(x.rows));
+    const sharedIds=new Set(shared.map(x=>x.id)),sharedSigs=new Set(shared.map(x=>x.sig).filter(Boolean));
+    SNAPS=SNAPS.filter(x=>!sharedIds.has(x.id)&&!(x.sig&&sharedSigs.has(x.sig)));
+    mergeSnaps(shared);
+    if(shared.length){
+      saveSnaps();
+      const latest=shared.slice().sort((a,b)=>String(a.asof).localeCompare(String(b.asof))).pop();
+      const current=SNAPS.find(x=>x.id===latest.id)||SNAPS.find(x=>latest.sig&&x.sig===latest.sig);
+      if(current)openSnap(current.id);
+      status.textContent='Showing the public shared report. Anyone with this website link can view this data.';
+    }else if(SNAPS.length){
+      openSnap(SNAPS[SNAPS.length-1].id);
+      status.textContent='No shared weeks have been published yet; showing history saved in this browser only.';
+    }else{
+      status.textContent='No shared report has been published yet. Upload an Excel file to start building the dashboard.';
+    }
+  }catch(e){
+    if(SNAPS.length)openSnap(SNAPS[SNAPS.length-1].id);
+    status.textContent='Could not load the public shared report ('+e.message+').'+(SNAPS.length?' Showing history saved in this browser only.':'');
+  }
 }
 
 /* ---------- KPIs ---------- */
@@ -849,8 +878,8 @@ $('theme').onclick=()=>{
 };
 {const t=lsGet('trfs_theme');if(t)document.documentElement.dataset.theme=t}
 $('print').onclick=()=>window.print();
-loadSnaps();if(SNAPS.length)openSnap(SNAPS[SNAPS.length-1].id);
-renderFileBar();fhInit();
+loadSnaps();
+loadSharedHistory().then(()=>{renderFileBar();fhInit()});
 let _t=null;
 window.addEventListener('beforeprint',()=>{_t=document.documentElement.dataset.theme;document.documentElement.dataset.theme='light';renderAll()});
 window.addEventListener('afterprint',()=>{if(_t)document.documentElement.dataset.theme=_t;else delete document.documentElement.dataset.theme;renderAll()});
