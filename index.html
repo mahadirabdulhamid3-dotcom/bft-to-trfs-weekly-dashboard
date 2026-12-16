@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BFT to TRFS Weekly Monitoring</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f6f8;--surface:#fff;--line:#e2e6ea;--text:#191919;--muted:#666;--grid:#e9ecef;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#101214;--surface:#191919;--line:#2c3033;--text:#efefef;--muted:#9c9c9c;--grid:#2a2d30;
+    --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101214;--surface:#191919;--line:#2c3033;--text:#efefef;--muted:#9c9c9c;--grid:#2a2d30;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0;font-weight:650}
+h1 small{display:block;color:var(--muted);font-weight:400;font-size:12.5px;margin-top:3px}
+h1 small#by{display:flex;width:fit-content;align-items:center;gap:8px;margin:6px 0 2px;padding:4px 10px;border-radius:6px;background:var(--bg2,rgba(127,127,127,.12));font:700 17px/1.2 Consolas,'SF Mono',Menlo,'Courier New',monospace;color:#0b6b8a}
+h1 small#by .d{color:#1f8a4c;font-size:20px}
+h1 small#by .cur{display:inline-block;width:11px;height:20px;background:#0b6b8a;animation:blink 1.1s steps(1) infinite}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) h1 small#by{color:#5cc8e8}:root:not([data-theme="light"]) h1 small#by .cur{background:#5cc8e8}}
+:root[data-theme="dark"] h1 small#by{color:#5cc8e8}
+:root[data-theme="dark"] h1 small#by .cur{background:#5cc8e8}
+@keyframes blink{50%{opacity:0}}
+@media print{h1 small#by .cur{animation:none}}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn,select,input[type=search]{font:inherit;font-size:13px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+input[type=search]{cursor:text;min-width:200px}
+button:hover,.btn:hover{border-color:var(--s1)}
+.primary{background:var(--s1);border-color:var(--s1);color:#fff;font-weight:600}
+input[type=file]{display:none}
+main{padding:16px 20px 40px;max-width:1320px;margin:auto}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:70px 20px;text-align:center;color:var(--muted);background:var(--surface)}
+.drop.over{border-color:var(--s1);color:var(--text)}
+.drop b{color:var(--text)}
+.err{color:var(--s8);margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line);padding:7px 13px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--s1);color:#fff;font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;color:var(--muted);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:27px;font-weight:700;margin-top:2px;letter-spacing:-.5px}
+.kpi .d{font-size:11.5px;color:var(--muted);min-height:16px}
+.notes{font-size:12.5px;color:var(--muted);margin:0 0 16px;display:flex;flex-wrap:wrap;gap:6px 18px}
+h2{font-size:15px;margin:26px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.card h3{margin:0 0 10px;font-size:13.5px;font-weight:600}
+.card h3 span{color:var(--muted);font-weight:400}
+.cv{position:relative;height:260px}
+.wide{grid-column:1/-1}
+.scroll{max-height:340px;overflow:auto}
+table{border-collapse:collapse;font-size:12.5px;width:100%}
+th,td{text-align:right;padding:5px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--surface)}
+td.tot,tr.tot td{font-weight:700}
+.sites td,.sites th{text-align:left}
+.sites td.n,.sites th.n{text-align:right}
+.sites td.wrap{white-space:normal;min-width:160px}
+.agebar{display:inline-block;height:6px;border-radius:3px;background:var(--s1);vertical-align:middle;margin-left:6px}
+.sel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;font-size:13px;color:var(--muted)}
+table#hist th,table#hist td{text-align:left}
+table#hist td.n{text-align:right}
+table#hist input[type=text],table#hist input[type=date]{font:inherit;font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+table#hist input[type=text]{width:140px}
+table#hist tr.cur td{background:rgba(37,125,224,.08)}
+table#hist button{padding:3px 10px;font-size:12px}
+.chg{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.chg .c{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:130px}
+.chg .c b{display:block;font-size:22px}
+.chg .c span{font-size:12px;color:var(--muted)}
+.good{color:var(--s6);font-weight:600}.bad{color:var(--s8);font-weight:600}
+.kpis{gap:14px!important;grid-template-columns:repeat(4,1fr)!important}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)!important}}
+.kpi{position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05);padding-top:15px!important}
+.kpi::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--ka,var(--s1))}
+.kpi .v{font-size:32px!important;line-height:1.15}
+.kpi .d .good,.kpi .d .bad{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11.5px;font-weight:600}
+.kpi .d .good{background:rgba(0,138,23,.12)}.kpi .d .bad{background:rgba(238,70,71,.12)}
+.pbar{height:7px;border-radius:4px;background:var(--line);margin:7px 0 3px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--s6);border-radius:4px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin:6px 0 6px}
+.grid4 .cv{height:300px}
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;margin:22px 0 12px;font-size:14px}
+.banner .tag{font-size:11px;font-weight:700;letter-spacing:.8px;padding:3px 9px;border-radius:5px;color:#fff}
+.banner small{color:var(--muted);font-size:12.5px}
+.banner.cur{background:rgba(37,125,224,.10);border:1px solid var(--s1);border-left:6px solid var(--s1)}
+.banner.cur .tag{background:var(--s1)}
+.banner.cmp{background:rgba(244,114,48,.10);border:1px solid var(--s2);border-left:6px solid var(--s2);margin-top:0}
+.banner.cmp .tag{background:var(--s2)}
+#wk{border:2px dashed var(--s2);border-radius:14px;padding:14px;margin:26px 0 8px}
+@media print{
+  header .btns,.bar select,.sel,input[type=search]{display:none!important}
+  body{background:#fff}.card,.kpi{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>BFT to TRFS Weekly Monitoring<small id="by"></small><small id="sub">Upload your WEEKLY MONITORING Excel file to build the report</small></h1>
+  <div class="btns">
+    <label class="btn primary">Upload Excel<input id="file" type="file" accept=".xlsx,.xlsm,.xls,.csv"></label>
+    <button id="xl" class="primary" style="background:var(--s6);border-color:var(--s6)">Export report (Excel)</button>
+    <button id="ppt" class="primary" style="background:var(--s2);border-color:var(--s2)">Export report (PPT)</button>
+    <button id="print">Print / PDF</button>
+    <button id="theme">Light / Dark</button>
+  </div>
+</header>
+
+<main>
+  <div id="empty" class="drop">
+    <div style="font-size:16px;margin-bottom:6px"><b>Drop your Excel file here</b> or press <b>Upload Excel</b></div>
+    <div>Reads the <b>SITES LIST</b> sheet (NOMINATION ID, TERRITORY, TRFS COMPLETION, STATUS, RETURNED DATE, AGEING, SUPPORT NEEDED, ...).<br>Pivot tables and graphs are built automatically.</div>
+    <div id="fbar2" class="sel" style="justify-content:center;margin-top:16px"></div>
+    <div style="margin-top:6px"><label class="btn">Import history (.json)<input id="hfile2" type="file" accept=".json"></label></div>
+    <div id="err" class="err"></div>
+  </div>
+
+  <div id="dash" style="display:none">
+    <div class="bar">Count by
+      <span class="seg" id="seg">
+        <button data-v="phys" aria-pressed="true" title="One physical site per PLA ID">Physical sites (PLA ID)</button>
+        <button data-v="log" aria-pressed="false" title="One logical site per NOMINATION ID (technology layer under a physical site)">Logical sites (nominations)</button>
+      </span>
+      Territory <select id="fTerr"></select>
+      <span>The territory filter applies to the KPIs, graphs and site list. Pivot tables always show every territory.</span></div>
+    <div class="banner cur" style="margin-top:6px"><span class="tag">CURRENT WEEK</span><b class="curname"></b><small>The figures and notes right below, and the graphs and pivots further down, show only this week's data.</small></div>
+    <div class="notes" id="rule" style="margin-bottom:8px"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="notes" id="notes"></div>
+
+    <div class="grid4" id="donuts">
+      <div class="card"><h3>Completion <span class="u"></span></h3><div class="cv" id="w13"><canvas id="c13"></canvas></div></div>
+      <div class="card"><h3>Pending by territory <span class="u"></span></h3><div class="cv" id="w14"><canvas id="c14"></canvas></div></div>
+      <div class="card"><h3>Pending: support needed <span class="u"></span></h3><div class="cv" id="w15"><canvas id="c15"></canvas></div></div>
+      <div class="card"><h3>Pending: ageing <span class="u"></span> <span>· days</span></h3><div class="cv" id="w16"><canvas id="c16"></canvas></div></div>
+    </div>
+
+    <div id="wk" style="display:none">
+      <div class="banner cmp"><span class="tag">WEEK-OVER-WEEK COMPARISON</span><b>Week 1 vs Week 2 and so on</b><small>Compares the saved weeks ticked below. It does not show only the current week. Follows the Count by choice (and the Territory filter, except where marked).</small><button id="wkt" style="margin-left:auto" title="Hide or show the comparison section">▲ Hide</button></div>
+      <div id="wkbody">
+      <div class="card" style="margin-bottom:14px">
+        <div class="sel"><b style="color:var(--text)">Saved weeks</b>
+          <span>Every Excel you upload is saved here as a new week. Tick the weeks to show in the graphs.</span>
+          <span style="flex:1"></span><button id="hexp">Export history</button><label class="btn">Import history<input id="hfile" type="file" accept=".json"></label></div>
+        <div class="sel" id="fbar" style="margin:4px 0 10px"></div>
+        <div class="scroll" style="max-height:260px"><table id="hist"></table></div>
+        <div class="notes" id="histnote" style="margin:8px 0 0"></div>
+      </div>
+      <div class="notes" id="cmphint">Tick at least two weeks above (or upload next week's Excel) to see Week 1 vs Week 2 graphs here.</div>
+      <div id="cmpgrid">
+        <div class="grid">
+          <div class="card"><h3>DONE TRFS vs Pending, week by week <span class="u"></span></h3><div class="cv" id="w8"><canvas id="c8"></canvas></div></div>
+          <div class="card"><h3>Pending by territory, week by week <span class="u"></span> <span>· all territories</span></h3><div class="cv" id="w9"><canvas id="c9"></canvas></div></div>
+          <div class="card"><h3>DONE TRFS by territory, week by week <span class="u"></span> <span>· all territories</span></h3><div class="cv" id="w12"><canvas id="c12"></canvas></div></div>
+          <div class="card"><h3>Pending ageing, week by week <span class="u"></span> <span>· days since returned</span></h3><div class="cv" id="w10"><canvas id="c10"></canvas></div></div>
+          <div class="card"><h3>Pending support needed, week by week <span class="u"></span></h3><div class="cv" id="w11"><canvas id="c11"></canvas></div></div>
+          <div class="card wide"><h3>Key figures, week by week <span class="u"></span></h3><div class="scroll" id="cmpkpi"></div></div>
+          <div class="card wide"><h3>By territory, week by week <span class="u"></span> <span>· always shows every territory</span></h3><div class="scroll" id="cmpterr"></div></div>
+          <div class="card wide"><h3 id="chgt">What changed</h3><div class="chg" id="chgc"></div><div class="scroll" id="chgl"></div></div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="banner cur"><span class="tag">CURRENT WEEK</span><b class="curname"></b><small>Graphs below: this week's data only, not a comparison.</small></div>
+    <div class="grid">
+      <div class="card"><h3>TRFS completion by territory <span class="u"></span></h3><div class="cv" id="w1"><canvas id="c1"></canvas></div></div>
+      <div class="card"><h3>Returned per week <span class="u"></span> <span>· by RETURNED DATE (earliest return)</span></h3><div class="cv" id="w3"><canvas id="c3"></canvas></div></div>
+      <div class="card"><h3>Ageing <span class="u"></span> <span>· days since returned (oldest pending)</span></h3><div class="cv" id="w4"><canvas id="c4"></canvas></div></div>
+      <div class="card"><h3>Status by territory <span class="u"></span></h3><div class="cv" id="w2"><canvas id="c2"></canvas></div></div>
+      <div class="card"><h3>Support needed <span class="u"></span></h3><div class="cv" id="w5"><canvas id="c5"></canvas></div></div>
+      <div class="card"><h3>Top return reasons <span class="u"></span> <span>· from REMARKS</span></h3><div class="cv" id="w6"><canvas id="c6"></canvas></div></div>
+      <div class="card wide"><h3>Planned rectification date <span class="u"></span> <span>· pending only, by PLANNED RECTIFICATION DATE</span></h3><div class="cv" id="w7"><canvas id="c7"></canvas></div></div>
+    </div>
+
+    <div class="banner cur"><span class="tag">CURRENT WEEK</span><b class="curname"></b><small>Pivot tables for this week's data only.</small></div>
+    <h2>Pivot tables</h2>
+    <div class="grid">
+      <div class="card"><h3>TRFS completion × Territory <span id="pt1"></span></h3><div class="scroll" id="p1"></div></div>
+      <div class="card"><h3>TRFS completion × Territory <span id="pt2"></span></h3><div class="scroll" id="p2"></div></div>
+      <div class="card"><h3>Status × Territory <span id="pt3"></span></h3><div class="scroll" id="p3"></div></div>
+      <div class="card"><h3>Status × Territory <span id="pt4"></span></h3><div class="scroll" id="p4"></div></div>
+      <div class="card wide"><h3>Returned per week × Territory <span id="pt5"></span></h3><div class="scroll" id="p5"></div></div>
+      <div class="card wide"><h3>Build your own pivot</h3>
+        <div class="sel">Rows <select id="pr"></select> Columns <select id="pc"></select> Count <select id="pm"></select></div>
+        <div class="scroll" id="p6"></div></div>
+    </div>
+
+    <div class="banner cur"><span class="tag">CURRENT WEEK</span><b class="curname"></b><small>Site list for this week's data only.</small></div>
+    <h2>Sites waiting longest <span style="font-weight:400;color:var(--muted);font-size:12.5px">(logical sites not yet DONE TRFS, grouped by physical site)</span></h2>
+    <div class="card">
+      <div class="sel"><input id="q" type="search" placeholder="Search site, PLA ID, support..."><span id="qn"></span></div>
+      <div class="scroll" style="max-height:480px"><table class="sites" id="tb"></table></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const AUTHOR='Mahadir A';   // the name shown under the title, and in the Excel and PowerPoint reports
+const $=id=>document.getElementById(id);
+document.getElementById('by').innerHTML='<span class="d">$</span><span>by '+AUTHOR+'</span><span class="cur"></span>';
+const DAY=864e5, MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const BUCKETS=['0–7','8–14','15–30','31–60','61–90','90+'];
+let UNI=[],META={},TERR=[],charts={},PIVOTS={},WK={},loaded=false,ENT={};
+let VIEW=lsGetEarly('trfs_view');if(VIEW!=='phys'&&VIEW!=='log')VIEW='phys';
+function lsGetEarly(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+const UNIT={phys:'physical sites',log:'logical sites'};
+const UNIT1={phys:'Physical sites (PLA ID)',log:'Logical sites (NOMINATION ID)'};
+const M_PHYS='Physical sites (PLA ID)',M_LOG='Logical sites (NOMINATION ID)',M_BCF='Site names (BCF)';
+const MEASE={phys:M_PHYS,log:M_LOG};
+
+/* Logical site = one NOMINATION ID (a technology layer, see TECH). Physical site = one PLA ID, which groups its logical sites.
+   A physical site is DONE TRFS only when every logical site under it is DONE TRFS. */
+function entities(mode){if(mode==='log')return UNI;return ENT[mode]||(ENT[mode]=entsOf(UNI,mode))}
+function entsOf(UNI,mode){
+  if(mode==='log')return UNI;
+  const key=r=>r.pk,g=new Map();
+  UNI.forEach(r=>{const k=key(r);if(!g.has(k))g.set(k,[]);g.get(k).push(r)});
+  const toks=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const out=[...g.entries()].map(([k,rs])=>{
+    const pend=rs.filter(r=>r.comp!=='DONE TRFS'),pool=pend.length?pend:rs;
+    const rep=pool.reduce((a,b)=>((b.age==null?-1:b.age)>(a.age==null?-1:a.age)?b:a),pool[0]);
+    const ages=pool.map(r=>r.age).filter(a=>a!=null),dates=rs.map(r=>r.ret).filter(Boolean);
+    const bcfs=[...new Set(rs.map(r=>r.bcf).filter(Boolean))],plas=[...new Set(rs.map(r=>r.pk))];
+    return {nom:k,pk:k,bcf:bcfs.join(', '),pla:rs[0].pla,terr:rep.terr,
+      comp:pend.length?(pend.some(r=>r.comp==='TRFS RETURNED')?'TRFS RETURNED':'#N/A'):'DONE TRFS',
+      status:rep.status,support:[...new Set(pool.flatMap(r=>toks(r.support)))].join(', '),
+      rem:[...new Set(pool.flatMap(r=>toks(r.rem)))].join(', '),
+      ret:dates.length?new Date(Math.min(...dates)):null,age:ages.length?Math.max(...ages):null,
+      tech:[...new Set(rs.map(r=>r.tech))].sort().join(', '),planned:(rs.find(r=>r.planned)||{}).planned||'',
+      noms:rs.map(r=>r.nom),plas,bcfs,n:rs.length,npend:pend.length};
+  });
+  return out;
+}
+
+/* ---------- helpers ---------- */
+const norm=v=>String(v==null?'':v).trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ymd=d=>d.toISOString().slice(0,10);
+function parseDate(v){
+  if(v===''||v==null)return null;
+  if(typeof v==='number')return v>20000&&v<80000?new Date(Math.round((v-25569)*DAY)):null;
+  if(v instanceof Date)return isNaN(v)?null:new Date(Date.UTC(v.getFullYear(),v.getMonth(),v.getDate()));
+  const d=new Date(String(v));return isNaN(d)?null:new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+}
+const wkStart=d=>new Date(d.getTime()-((d.getUTCDay()+6)%7)*DAY);
+function isoWeek(d){const t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/DAY+1)/7)}
+function wkLabel(ws){const l='W'+isoWeek(ws)+' · '+MON[ws.getUTCMonth()]+' '+ws.getUTCDate();WK[l]=ymd(ws);return l}
+const bucket=a=>a==null?'(no ageing)':a<=7?BUCKETS[0]:a<=14?BUCKETS[1]:a<=30?BUCKETS[2]:a<=60?BUCKETS[3]:a<=90?BUCKETS[4]:BUCKETS[5];
+function order(f,vals){
+  if(f==='Returned week')return vals.sort((a,b)=>(WK[a]||'~').localeCompare(WK[b]||'~'));
+  if(f==='Ageing bucket')return vals.sort((a,b)=>{const x=BUCKETS.indexOf(a),y=BUCKETS.indexOf(b);return (x<0?99:x)-(y<0?99:y)});
+  return vals.sort((a,b)=>{const la=/^[#(]/.test(a),lb=/^[#(]/.test(b);if(la!==lb)return la?1:-1;return a.localeCompare(b,undefined,{numeric:true})});
+}
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* ---------- reading the workbook ---------- */
+function fail(msg){$('err').textContent=msg;$('empty').style.display='block';$('dash').style.display='none'}
+function readWorkbook(buf,fileName){
+  let wb;
+  try{wb=XLSX.read(buf,{type:'array'})}catch(e){return fail('Could not read this file: '+e.message)}
+  let pick=null;
+  for(const n of wb.SheetNames){
+    const aoa=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true,blankrows:false});
+    for(let i=0;i<Math.min(aoa.length,15);i++){
+      if(aoa[i].some(c=>/NOMINATION/i.test(String(c)))){pick={n,aoa,hi:i};break}
+    }
+    if(pick)break;
+  }
+  if(!pick)return fail('No sheet with a NOMINATION ID column was found. Sheets in this file: '+wb.SheetNames.join(', '));
+  const hdr=pick.aoa[pick.hi].map(h=>norm(h).toUpperCase());
+  const find=(re,nth=0)=>{let c=0;for(let i=0;i<hdr.length;i++)if(re.test(hdr[i])){if(c===nth)return i;c++}return -1};
+  const X={nom:find(/NOMINATION/),bcf:find(/BCF|SITE NAME/),ret:find(/RETURNED DATE/),rem:find(/^REMARKS$/),terr:find(/TERRITORY/),
+    age:find(/AGEING|AGING/),sup:find(/SUPPORT/),pla:find(/PLA ID/),tech:find(/^TECH/),comp:find(/TRFS COMPLETION/),
+    st1:find(/^STATUS$/,0),st2:find(/^STATUS$/,1),plan:find(/PLANNED RECT/)};
+  const miss=[];
+  if(X.terr<0)miss.push('TERRITORY');
+  if(X.comp<0&&X.st1<0)miss.push('TRFS COMPLETION or STATUS');
+  if(miss.length)return fail('Missing column(s): '+miss.join(', ')+'. Columns found: '+hdr.filter(Boolean).join(', '));
+  const at=(r,k)=>k<0?'':r[k];
+  const seen=new Map();let total=0;
+  for(let i=pick.hi+1;i<pick.aoa.length;i++){
+    const r=pick.aoa[i];const nom=norm(at(r,X.nom));
+    if(!nom)continue;
+    total++;
+    const pl=at(r,X.plan);
+    const planned=pl===''?'':(typeof pl==='number'?ymd(parseDate(pl)):norm(pl));
+    // A repeated NOMINATION ID is the same logical site: count it once, but keep the planned rectification value
+    // from whichever of its rows has one (in your file the plan is filled on the repeated rows).
+    if(seen.has(nom)){const o=seen.get(nom);if(planned&&!o.planned)o.planned=planned;continue}
+    let age=parseFloat(at(r,X.age));age=isNaN(age)?null:Math.max(0,age);
+    const comp=norm(at(r,X.comp))||(X.comp<0?norm(at(r,X.st1)):'')||'#N/A';
+    seen.set(nom,{nom,bcf:norm(at(r,X.bcf)),pla:norm(at(r,X.pla)),terr:norm(at(r,X.terr))||'(blank)',
+      comp,status:norm(at(r,X.st2>=0?X.st2:X.st1))||'#N/A',support:norm(at(r,X.sup)),ret:parseDate(at(r,X.ret)),
+      age,rem:norm(at(r,X.rem)),tech:norm(at(r,X.tech))||'(blank)',planned});
+  }
+  if(!seen.size)return fail('The sheet "'+pick.n+'" has a header but no data rows.');
+  load([...seen.values()],{file:fileName,sheet:pick.n,total,dups:total-seen.size});
+}
+
+/* ---------- demo data ---------- */
+function demoData(){
+  const T=['Territory 7','Territory 8'],ST=['FOR ALARM CLEARING (PARTIALLY TRFS)','FOR ALARM CLEARING (ALL TRFS RETURNED)','FULL TRFS','NO BFT REPORT'];
+  const SU=['ONSITE','ONSITE','ONSITE','NDO REIVISION','GT CONCURRENCE','DOCUMENTATION ERROR'];
+  const RM=['w/ alarm(s)','w/ alarm(s) , RET Issue','incorrect SO/CHG # , incomplete site details','Long-Lat mismatch , w/ alarm(s)','No PIM Test Results'];
+  const base=Date.UTC(2026,11,11),rows=[];
+  for(let i=1;i<=160;i++){
+    const age=Math.floor(Math.random()*Math.random()*120),done=Math.random()<.12;
+    rows.push({nom:'DEMO-'+i,bcf:'DEMOSITE'+(1+i%55),pla:'MIN'+(100+i%50),terr:T[Math.random()<.65?1:0],
+      comp:done?'DONE TRFS':'TRFS RETURNED',status:done?'FULL TRFS':ST[Math.floor(Math.random()*3)],
+      support:done?'':SU[Math.floor(Math.random()*SU.length)],ret:new Date(base-age*DAY),age,rem:RM[Math.floor(Math.random()*RM.length)],
+      tech:['L7','L9','L18','G9'][i%4],planned:''});
+  }
+  load(rows,{file:'DEMO DATA (simulated)',sheet:'-',total:rows.length,dups:0,demo:true});
+}
+
+/* ---------- load into the dashboard ---------- */
+function prep(rows){
+  rows.forEach(r=>{r.pk=r.pla||('(no PLA) '+(r.bcf||r.nom));r.noms=[r.nom];r.plas=[r.pk];r.bcfs=r.bcf?[r.bcf]:[];r.n=1;r.npend=r.comp==='DONE TRFS'?0:1});
+  return rows;
+}
+function load(rows,meta){
+  UNI=prep(rows);META=meta;WK={};ENT={};
+  TERR=[...new Set(UNI.map(r=>r.terr))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  $('fTerr').innerHTML=['All',...TERR].map(t=>`<option>${esc(t)}</option>`).join('');
+  CUR=meta.demo?null:(meta.fromSnap?meta.snapId:addSnapshot(UNI,meta));
+  const rd=UNI.map(r=>r.ret).filter(Boolean);
+  const latest=rd.length?ymd(new Date(Math.max(...rd))):'-';
+  const cs=SNAPS.find(x=>x.id===CUR);
+  $('sub').textContent=(cs?cs.label+' · ':'')+`${meta.file} · ${entities('phys').length} physical sites (PLA ID) · ${UNI.length} logical sites (nominations) · ${new Set(UNI.map(r=>r.bcf)).size} site names`+(meta.dups?` (${meta.dups} duplicate rows ignored)`:'')+` · latest returned date ${latest}`;
+  $('err').textContent='';$('empty').style.display='none';$('dash').style.display='block';
+  loaded=true;initCustom();renderAll();
+}
+
+/* ---------- weekly snapshots: every upload is kept so weeks can be compared ---------- */
+const SK='trfs_snaps';
+let SNAPS=[],SEL=[],CUR=null,SNAP_ERR='';
+const packRow=r=>({nom:r.nom,bcf:r.bcf,pla:r.pla,terr:r.terr,comp:r.comp,status:r.status,support:r.support,ret:r.ret?ymd(r.ret):'',age:r.age,rem:r.rem,tech:r.tech,planned:r.planned});
+const unpackRow=r=>Object.assign({},r,{ret:r.ret?parseDate(r.ret):null});
+function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return h+'-'+str.length}
+const sigOf=rows=>hash(JSON.stringify(rows.map(r=>[r.nom,r.comp,r.terr,r.status,r.support,r.planned,r.ret]).sort()));
+function saveSnaps(){
+  try{localStorage.setItem(SK,JSON.stringify(SNAPS.map(({id,label,asof,file,dups,total,sig,rows})=>({id,label,asof,file,dups,total,sig,rows}))));SNAP_ERR=''}
+  catch(e){SNAP_ERR='This browser could not store the weekly history (storage is full or blocked). It still works until you close the page, so press Export history to keep a backup file.'}
+  fhWrite();
+}
+const histPayload=()=>JSON.stringify({app:'bft-trfs-weekly',v:1,snaps:SNAPS.map(({id,label,asof,file,dups,total,sig,rows})=>({id,label,asof,file,dups,total,sig,rows}))});
+function mergeSnaps(arr){
+  let add=0;arr.forEach(x=>{if(x&&x.id&&Array.isArray(x.rows)&&!SNAPS.some(y=>y.id===x.id||y.sig===x.sig)){SNAPS.push(x);add++}});
+  if(add){SNAPS.sort((a,b)=>String(a.asof).localeCompare(String(b.asof)));defaultSel()}
+  return add;
+}
+/* ---------- auto-save to a file on this computer (Chrome / Edge) ---------- */
+const FSA=typeof window.showSaveFilePicker==='function';
+let FH=null,FH_STATE='';   // FH_STATE: '' not linked | 'ok' | 'needperm' | 'err'
+const idb=(mode,fn)=>new Promise((ok,no)=>{try{const r=indexedDB.open('trfs_db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{const t=r.result.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)};r.onerror=()=>no(r.error)}catch(e){no(e)}});
+async function fhReadMerge(){
+  const txt=await (await FH.getFile()).text();if(!txt.trim())return 0;
+  const o=JSON.parse(txt);return Array.isArray(o.snaps)?mergeSnaps(o.snaps):0;
+}
+async function fhWrite(){
+  if(!FH)return;
+  try{
+    if((await FH.queryPermission({mode:'readwrite'}))!=='granted'){FH_STATE='needperm';renderFileBar();return}
+    const w=await FH.createWritable();await w.write(histPayload());await w.close();FH_STATE='ok';
+  }catch(e){FH_STATE='err'}
+  renderFileBar();
+}
+async function fhAfterMerge(add){
+  if(add&&SNAPS.length){if(loaded){const keep=CUR;renderAll();if(!keep)openSnap(SNAPS[SNAPS.length-1].id)}else openSnap(SNAPS[SNAPS.length-1].id)}
+}
+async function fhInit(){
+  if(!FSA)return renderFileBar();
+  try{FH=await idb('readonly',st=>st.get('fh'))||null}catch(e){FH=null}
+  if(FH){
+    try{
+      if((await FH.queryPermission({mode:'readwrite'}))==='granted'){FH_STATE='ok';const add=await fhReadMerge();if(add)saveSnaps();await fhAfterMerge(add)}
+      else FH_STATE='needperm';
+    }catch(e){FH_STATE='err'}
+  }
+  renderFileBar();
+}
+async function fhLink(){
+  try{
+    const h=await window.showSaveFilePicker({suggestedName:'TRFS-weekly-history.json',types:[{description:'Weekly history (JSON)',accept:{'application/json':['.json']}}]});
+    FH=h;try{await idb('readwrite',st=>st.put(h,'fh'))}catch(e){}
+    const add=await fhReadMerge();FH_STATE='ok';saveSnaps();await fhAfterMerge(add);
+    renderHistory();
+  }catch(e){if(e&&e.name!=='AbortError')alert('Could not link the file: '+e.message)}
+  renderFileBar();
+}
+async function fhReconnect(){
+  try{
+    if((await FH.requestPermission({mode:'readwrite'}))!=='granted')return;
+    FH_STATE='ok';const add=await fhReadMerge();saveSnaps();await fhAfterMerge(add);
+  }catch(e){FH_STATE='err'}
+  renderFileBar();
+}
+function renderFileBar(){
+  let h;
+  if(!FSA)h='<span>Auto-save to a file needs Chrome or Edge. Until then the history is kept in this browser; use Export history as a backup.</span>';
+  else if(!FH)h='<button class="fbtn primary" data-a="link">Link auto-save file</button><span>Recommended: choose a file once (for example in Documents or OneDrive). Every upload is then saved there automatically and loaded back each time you open the tool, even if the browser data is cleared.</span>';
+  else if(FH_STATE==='needperm')h=`<button class="fbtn primary" data-a="re">Reconnect auto-save file</button><span>Click once each time you open the tool so it can read and write <b>${esc(FH.name||'the file')}</b>.</span>`;
+  else if(FH_STATE==='err')h=`<span class="bad">Could not write to ${esc(FH.name||'the file')}.</span><button class="fbtn" data-a="link">Choose another file</button>`;
+  else h=`<span class="good">✔ Auto-saving to <b>${esc(FH.name||'file')}</b></span><span>Every upload is written to this file and loaded back when you open the tool.</span><button class="fbtn" data-a="link">Change file</button>`;
+  ['fbar','fbar2'].forEach(id=>{const e=$(id);if(e)e.innerHTML=h});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.fbtn');if(!b)return;if(b.dataset.a==='re')fhReconnect();else fhLink()});
+function loadSnaps(){
+  try{const a=JSON.parse(localStorage.getItem(SK));if(Array.isArray(a))SNAPS=a.filter(x=>x&&x.id&&Array.isArray(x.rows))}catch(e){}
+  SNAPS.sort((a,b)=>String(a.asof).localeCompare(String(b.asof)));defaultSel();
+}
+function defaultSel(){SEL=SNAPS.slice(-4).map(x=>x.id)}
+function snapUni(sn){return sn._u||(sn._u=prep(sn.rows.map(unpackRow)))}
+function snapEntsAll(sn){return VIEW==='log'?snapUni(sn):(sn._e&&sn._e.phys)||((sn._e=sn._e||{}).phys=entsOf(snapUni(sn),'phys'))}
+const snapEnts=sn=>byTerrFilter(snapEntsAll(sn));
+function addSnapshot(rows,meta){
+  const packed=rows.map(packRow),sig=sigOf(packed),ex=SNAPS.find(x=>x.sig===sig);
+  if(ex){meta.snapMsg=`Same data as "${ex.label}", which is already saved, so no new week was added.`;return ex.id}
+  const nums=SNAPS.map(x=>/^Week (\d+)$/.exec(x.label)).filter(Boolean).map(m=>+m[1]);
+  const sn={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),label:'Week '+((nums.length?Math.max(...nums):SNAPS.length)+1),
+    asof:ymd(new Date()),file:meta.file,dups:meta.dups||0,total:meta.total||rows.length,sig,rows:packed};
+  SNAPS.push(sn);SNAPS.sort((a,b)=>String(a.asof).localeCompare(String(b.asof)));defaultSel();saveSnaps();
+  meta.snapMsg=`Saved as "${sn.label}" (as of ${sn.asof}). You can rename it or change its date under Saved weeks.`;
+  return sn.id;
+}
+function prevSnap(){if(!CUR)return null;const i=SNAPS.findIndex(x=>x.id===CUR);return i>0?SNAPS[i-1]:null}
+function openSnap(id){const sn=SNAPS.find(x=>x.id===id);if(sn)load(sn.rows.map(unpackRow),{file:sn.file,sheet:'-',total:sn.total,dups:sn.dups||0,fromSnap:true,snapId:sn.id})}
+function exportHistory(){
+  const blob=new Blob([histPayload()],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TRFS-weekly-history-'+ymd(new Date())+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function importHistory(f){
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const o=JSON.parse(e.target.result);if(!o||!Array.isArray(o.snaps))throw new Error('not a weekly history file');
+      const add=mergeSnaps(o.snaps);saveSnaps();
+      if(!SNAPS.length)throw new Error('no weeks found in the file');
+      if(loaded)renderAll();else openSnap(SNAPS[SNAPS.length-1].id);
+      META.snapMsg=add+' week(s) imported from '+f.name;renderKPIs(filtered(),baseFiltered());
+    }catch(err){alert('Could not import this history file: '+err.message)}
+  };
+  r.readAsText(f);
+}
+
+/* ---------- KPIs ---------- */
+function kpiVals(rows){
+  const pend=rows.filter(r=>r.comp!=='DONE TRFS'),ages=pend.map(r=>r.age).filter(a=>a!=null);
+  return {total:rows.length,done:rows.length-pend.length,
+    pending:pend.length,avgAge:ages.length?+(ages.reduce((a,b)=>a+b,0)/ages.length).toFixed(1):0,
+    over30:ages.filter(a=>a>30).length,onsite:pend.filter(r=>/ONSITE/i.test(r.support)).length};
+}
+function renderKPIs(rows,base){
+  const k=kpiVals(rows),all=$('fTerr').value==='All';
+  const pv=prevSnap(),p=pv?kpiVals(byTerrFilter(entsOf(snapUni(pv),VIEW))):null;
+  const pct=k.total?Math.round(k.done/k.total*100):0,u=UNIT[VIEW];
+  const dl=(key)=>{if(!p||p[key]==null)return '';const d=+(k[key]-p[key]).toFixed(1);return (d>0?'+':'')+d+' vs '+pv.label};
+  const cnt=(f)=>new Set(base.map(f)).size;
+  const good={done:1,pending:-1,avgAge:-1,over30:-1,onsite:-1};
+  const dlh=key=>{const t=dl(key);if(!t)return '';const d=+(k[key]-p[key]).toFixed(1);return `<span class="${d===0?'':(d*good[key]>0?'good':'bad')}">${esc(t)}</span>`};
+  const KA=['--s1','--s7','--s5','--s6','--s2','--s4','--s8','--s3'];
+  const items=[['Physical sites (PLA ID)',cnt(r=>r.pk),'','phys'],['Logical sites (nominations)',base.length,'','log'],['Site names (BCF)',cnt(r=>r.bcf||'(blank)'),''],
+    ['DONE TRFS',k.done,'done'],['Pending (not DONE TRFS)',k.pending,'pending'],['Avg ageing, pending',k.avgAge+' d','avgAge'],
+    ['Pending over 30 days',k.over30,'over30'],['Pending, needs onsite',k.onsite,'onsite']];
+  $('kpis').innerHTML=items.map(([l,v,key,hl],i)=>`<div class="kpi" style="--ka:var(${KA[i]});${hl===VIEW?'border-color:var(--s1)':''}"><div class="l">${l}${key?' <span style="opacity:.8">('+u+')</span>':''}</div><div class="v">${v}</div><div class="d">${key==='done'?pct+'% of '+u+(p?' · ':''):''}${key?dlh(key):''}</div>${key==='done'?`<div class="pbar"><i style="width:${pct}%"></i></div>`:''}</div>`).join('');
+  const na=base.filter(r=>r.comp==='#N/A').length,nd=base.filter(r=>!r.ret).length;
+  const noPla=new Set(base.filter(r=>!r.pla).map(r=>r.pk)).size;
+  const notes=[];
+  if(META.snapMsg)notes.push(META.snapMsg);
+  if(META.dups)notes.push(`${META.dups} repeated NOMINATION ID rows merged (each nomination counted once, planned rectification kept)`);
+  if(noPla)notes.push(`${noPla} site name(s) have no PLA ID (#N/A), each counted as its own physical site`);
+  if(na)notes.push(`${na} nomination(s) with #N/A lookup (TRFS completion/status not found)`);
+  if(nd)notes.push(`${nd} nomination(s) without a returned date`);
+  $('notes').innerHTML=notes.map(n=>`<span>• ${esc(n)}</span>`).join('');
+  $('rule').textContent=VIEW==='log'?'A logical site is one NOMINATION ID (one technology layer, see TECH) under a physical site. Each is counted once.':
+    'A physical site is one PLA ID. It counts as DONE TRFS only when all its logical sites (nominations) are DONE TRFS; ageing is its oldest pending logical site; returned week is its earliest return.';
+  document.querySelectorAll('.u').forEach(e=>e.textContent='('+u+')');
+}
+
+/* ---------- charts ---------- */
+Chart.register({id:'valueLabels',afterDatasetsDraw(chart,a,o){
+  if(!o||!o.on)return;const {ctx}=chart,h=chart.options.indexAxis==='y';
+  ctx.save();ctx.fillStyle=css('--text');ctx.font='600 11px system-ui,sans-serif';
+  chart.data.datasets.forEach((ds,i)=>chart.getDatasetMeta(i).data.forEach((bar,j)=>{
+    const v=ds.data[j];if(!v)return;
+    if(h){ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(v,bar.x+6,bar.y)}
+    else{ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(v,bar.x,bar.y-3)}
+  }));ctx.restore();
+}});
+const tcol=t=>css('--s'+(TERR.indexOf(t)%8+1));
+function opts({h=false,stacked=false,legend=false,labels=false}={}){
+  const mut=css('--muted'),grid=css('--grid');
+  const val={beginAtZero:true,stacked,grace:'12%',ticks:{precision:0,color:mut},grid:{color:grid},border:{display:false}};
+  const cat={stacked,ticks:{color:mut,autoSkip:!h,maxRotation:50,callback(v){const l=String(this.getLabelForValue(v));return l.length>34?l.slice(0,33)+'…':l}},grid:{display:false},border:{color:grid}};
+  return {responsive:true,maintainAspectRatio:false,animation:false,indexAxis:h?'y':'x',
+    plugins:{legend:{display:legend,position:'top',align:'start',labels:{usePointStyle:true,pointStyle:'rectRounded',boxWidth:8,boxHeight:8,color:mut}},
+      valueLabels:{on:labels},
+      tooltip:{backgroundColor:css('--surface'),titleColor:css('--text'),bodyColor:css('--text'),borderColor:css('--line'),borderWidth:1,padding:9}},
+    scales:h?{x:val,y:cat}:{x:cat,y:val}};
+}
+function draw(id,type,data,o,height){
+  if(height)$('w'+id.slice(1)).style.height=height+'px';
+  if(charts[id])charts[id].destroy();
+  charts[id]=new Chart($(id),{type,data,options:o});
+}
+function byTerr(rows,cats,catFn,stack){
+  return TERR.filter(t=>rows.some(r=>r.terr===t)).map(t=>({label:t,data:cats.map(c=>rows.filter(r=>r.terr===t&&catFn(r)===c).length),
+    backgroundColor:tcol(t),borderColor:css('--surface'),borderWidth:stack?2:0,borderRadius:4,borderSkipped:'start',maxBarThickness:38}));
+}
+function tally(rows,get,top){
+  const m=new Map();
+  rows.forEach(r=>new Set(String(get(r)||'').split(',').map(s=>s.trim()).filter(Boolean).map(s=>s.toLowerCase())).forEach(k=>{
+    const o=m.get(k)||{label:String(get(r)).split(',').map(s=>s.trim()).find(s=>s.toLowerCase()===k),n:0};o.n++;m.set(k,o)}));
+  return [...m.values()].sort((a,b)=>b.n-a.n).slice(0,top);
+}
+function renderCharts(rows){
+  Chart.defaults.color=css('--muted');Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const single=(id,list,h)=>draw(id,'bar',{labels:list.map(x=>x.label),datasets:[{data:list.map(x=>x.n),backgroundColor:css('--s1'),borderRadius:4,borderSkipped:'start',maxBarThickness:26}]},
+    opts({h:true,labels:true}),h);
+  // 1 completion x territory
+  const comp=order('',[...new Set(rows.map(r=>r.comp))]);
+  draw('c1','bar',{labels:comp,datasets:byTerr(rows,comp,r=>r.comp)},opts({legend:true,labels:true}));
+  // 2 status x territory (horizontal, biggest first)
+  const sc={};rows.forEach(r=>sc[r.status]=(sc[r.status]||0)+1);
+  const sts=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]);
+  draw('c2','bar',{labels:sts,datasets:byTerr(rows,sts,r=>r.status)},opts({h:true,legend:true,labels:true}),Math.max(240,sts.length*(TERR.length>1?52:34)+70));
+  // 3 returned per week (stacked)
+  const rd=rows.map(r=>r.ret).filter(Boolean);
+  let weeks=[];
+  if(rd.length){for(let w=wkStart(new Date(Math.min(...rd)));w<=wkStart(new Date(Math.max(...rd)));w=new Date(w.getTime()+7*DAY))weeks.push(wkLabel(w))}
+  draw('c3','bar',{labels:weeks,datasets:byTerr(rows.filter(r=>r.ret),weeks,r=>wkLabel(wkStart(r.ret)),true)},opts({stacked:true,legend:true}));
+  // 4 ageing buckets
+  draw('c4','bar',{labels:BUCKETS,datasets:byTerr(rows.filter(r=>r.age!=null),BUCKETS,r=>bucket(r.age))},opts({legend:true,labels:true}));
+  // 5 support needed, 6 remarks
+  const su=tally(rows,r=>r.support,10),rm=tally(rows,r=>r.rem,10);
+  single('c5',su,Math.max(200,su.length*32+60));
+  single('c6',rm,Math.max(200,rm.length*32+60));
+  // 7 planned rectification date (pending only): dated plans in order, then text plans (LEMCON, C/O NDO...), then no plan yet
+  const pend=rows.filter(r=>r.comp!=='DONE TRFS'),NOPLAN='(no plan yet)';
+  const isD=v=>/^\d{4}-\d\d-\d\d$/.test(v);
+  const pl=r=>r.planned||NOPLAN;
+  const vals=[...new Set(pend.map(pl))];
+  const dated=vals.filter(isD).sort(),texts=vals.filter(v=>!isD(v)&&v!==NOPLAN).sort();
+  const cats=[...dated,...texts,...(vals.includes(NOPLAN)?[NOPLAN]:[])];
+  const nice=v=>{if(!isD(v))return v;const d=new Date(v+'T00:00:00Z');return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+  draw('c7','bar',{labels:cats.map(nice),datasets:byTerr(pend,cats,pl)},opts({legend:true,labels:true}));
+  renderDonuts(rows);
+  renderCompare();
+}
+Chart.register({id:'centerText',afterDraw(chart,a,o){
+  if(!o||!o.text)return;const {ctx,chartArea:c}=chart,x=(c.left+c.right)/2,y=(c.top+c.bottom)/2;
+  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=css('--text');ctx.font='700 26px system-ui,sans-serif';ctx.fillText(o.text,x,y-8);
+  ctx.fillStyle=css('--muted');ctx.font='12px system-ui,sans-serif';ctx.fillText(o.sub||'',x,y+14);ctx.restore();
+}});
+function donut(id,labels,vals,colors,center,sub){
+  const tot=vals.reduce((a,b)=>a+b,0)||1;
+  const lab=labels.map((l,i)=>`${l} · ${vals[i]} (${Math.round(vals[i]/tot*100)}%)`);
+  draw(id,'doughnut',{labels:lab,datasets:[{data:vals,backgroundColor:colors,borderColor:css('--surface'),borderWidth:3,hoverOffset:6}]},
+    {responsive:true,maintainAspectRatio:false,cutout:'64%',animation:SNAPMODE?false:{duration:450},
+     plugins:{legend:{position:'bottom',labels:{usePointStyle:true,pointStyle:'circle',boxWidth:8,boxHeight:8,padding:10,color:css('--muted'),font:{size:11.5}}},
+       centerText:{text:center,sub},
+       tooltip:{backgroundColor:css('--surface'),titleColor:css('--text'),bodyColor:css('--text'),borderColor:css('--line'),borderWidth:1,padding:9}}});
+}
+function renderDonuts(rows){
+  const pend=rows.filter(r=>r.comp!=='DONE TRFS'),done=rows.length-pend.length,pct=rows.length?Math.round(done/rows.length*100):0;
+  donut('c13',['DONE TRFS','Pending'],[done,pend.length],[css('--s6'),css('--s2')],pct+'%','DONE TRFS');
+  const ts=[...new Set(rows.map(r=>r.terr))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  donut('c14',ts,ts.map(t=>pend.filter(r=>r.terr===t).length),ts.map(tcol),String(pend.length),'pending');
+  const su=tally(pend,r=>r.support,5),other=pend.filter(r=>!String(r.support||'').trim()).length;
+  const sl=su.map(x=>x.label),sv=su.map(x=>x.n),sc=[css('--s1'),css('--s2'),css('--s3'),css('--s4'),css('--s5')];
+  if(other){sl.push('(none)');sv.push(other);sc.push(css('--grid')||'#ccc')}
+  donut('c15',sl,sv,sc.slice(0,sl.length),String(pend.length),'pending');
+  const hex=css('--s1').replace('#',''),rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)).join(','),al=[.22,.36,.5,.65,.82,1];
+  const bk=BUCKETS.map(b=>pend.filter(r=>r.age!=null&&bucket(r.age)===b).length);
+  donut('c16',BUCKETS,bk,BUCKETS.map((b,i)=>`rgba(${rgb},${al[i]})`),String(bk.reduce((a,b)=>a+b,0)),'with ageing');
+}
+
+/* ---------- week-over-week comparison ---------- */
+let SNAPMODE=false;
+const CMP_IDS=['c8','c9','c12','c10','c11'];
+const cmpWeeks=()=>SNAPS.filter(x=>SEL.includes(x.id)).slice(-8);
+const wcol=sn=>css('--s'+(SNAPS.indexOf(sn)%8+1));
+function kpiTable(){
+  const ws=cmpWeeks();if(ws.length<2)return null;
+  const K=ws.map(x=>kpiVals(snapEnts(x)));
+  const defs=[['Total ('+UNIT[VIEW]+')','total',0],['DONE TRFS','done',1],['DONE TRFS %','pct',1],['Pending','pending',-1],['Avg ageing, pending (days)','avgAge',-1],['Pending over 30 days','over30',-1],['Pending, needs onsite','onsite',-1]];
+  const get=(k,key)=>key==='pct'?(k.total?+(k.done/k.total*100).toFixed(1):0):k[key];
+  return {ws,head:['Measure',...ws.map(x=>x.label),'Change vs previous week'],
+    body:defs.map(([l,key,g])=>{const v=K.map(k=>get(k,key)),d=+(v[v.length-1]-v[v.length-2]).toFixed(1);return {label:l,key,v,d,g}})};
+}
+function terrTables(){
+  const ws=cmpWeeks();if(ws.length<2)return null;
+  const E=ws.map(x=>snapEntsAll(x)),terrs=[...new Set(E.flatMap(e=>e.map(r=>r.terr)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const defs=[['Total sites','total',0],['DONE TRFS','done',1],['Pending','pending',-1],['Avg ageing, pending (days)','avgAge',-1],['Pending over 30 days','over30',-1],['Pending, needs onsite','onsite',-1]];
+  const body=[];
+  terrs.forEach(t=>{const K=E.map(e=>kpiVals(e.filter(r=>r.terr===t)));
+    defs.forEach(([l,key,g],i)=>{const v=K.map(k=>k[key]),d=+(v[v.length-1]-v[v.length-2]).toFixed(1);body.push({terr:i===0?t:'',label:l,key,v,d,g})})});
+  const cd=changesData(true),ch=terrs.map(t=>{const r=cd.rows.filter(x=>x.terr===t),c=n=>r.filter(x=>x.type===n).length;
+    const still=0;return [t,c('Newly DONE TRFS'),c('New in list'),c('Plan added'),c('No longer listed')]});
+  return {ws,terrs,head:['Territory','Measure',...ws.map(x=>x.label),'Change vs previous week'],body,chHead:['Territory','Newly DONE TRFS','New in list','Plan added','No longer listed'],ch,A:cd.A,B:cd.B};
+}
+function changesData(allT){
+  const ws=cmpWeeks();if(ws.length<2)return null;
+  const g=allT?snapEntsAll:snapEnts;
+  const A=ws[ws.length-2],B=ws[ws.length-1],ea=new Map(g(A).map(e=>[e.nom,e])),eb=new Map(g(B).map(e=>[e.nom,e]));
+  const rows=[];let still=0;
+  const name=e=>(e.pla||'(no PLA ID)')+(e.bcf?' · '+e.bcf:'');
+  eb.forEach((b,k)=>{
+    const a=ea.get(k);
+    if(!a)rows.push({type:'New in list',site:name(b),terr:b.terr,age:b.age,support:b.support,plan:b.planned,done:b.comp==='DONE TRFS'});
+    else if(a.comp!=='DONE TRFS'&&b.comp==='DONE TRFS')rows.push({type:'Newly DONE TRFS',site:name(b),terr:b.terr,age:a.age,support:a.support,plan:a.planned});
+    else if(a.comp!=='DONE TRFS'&&b.comp!=='DONE TRFS'){still++;if(b.planned&&!a.planned)rows.push({type:'Plan added',site:name(b),terr:b.terr,age:b.age,support:b.support,plan:b.planned})}
+  });
+  ea.forEach((a,k)=>{if(!eb.has(k))rows.push({type:'No longer listed',site:name(a),terr:a.terr,age:a.age,support:a.support,plan:a.planned})});
+  const ord=['Newly DONE TRFS','New in list','Plan added','No longer listed'];
+  rows.sort((x,y)=>ord.indexOf(x.type)-ord.indexOf(y.type)||(y.age==null?-1:y.age)-(x.age==null?-1:x.age));
+  const cnt=t=>rows.filter(r=>r.type===t).length;
+  return {A,B,rows,still,counts:[['Newly DONE TRFS',cnt('Newly DONE TRFS')],['Still pending',still],['New in list',cnt('New in list')],['Plan added',cnt('Plan added')],['No longer listed',cnt('No longer listed')]]};
+}
+function renderCompare(){
+  const ws=cmpWeeks();
+  $('wk').style.display=SNAPS.length?'':'none';
+  renderHistory();
+  const ok=ws.length>=2;
+  $('cmpgrid').style.display=ok?'':'none';$('cmphint').style.display=ok?'none':'';
+  if(!ok){CMP_IDS.forEach(id=>{if(charts[id]){charts[id].destroy();delete charts[id]}});return}
+  const E=ws.map(x=>({x,e:snapEnts(x)})),lab=ws.map(x=>x.label),EA=ws.map(x=>({x,e:snapEntsAll(x)}));
+  const ds=(x,data)=>({label:x.label,data,backgroundColor:wcol(x),borderRadius:4,borderSkipped:'start',maxBarThickness:30});
+  const pend=e=>e.filter(r=>r.comp!=='DONE TRFS');
+  // c8: done vs pending per week
+  draw('c8','bar',{labels:lab,datasets:[
+    {label:'DONE TRFS',data:E.map(o=>o.e.filter(r=>r.comp==='DONE TRFS').length),backgroundColor:css('--s6'),borderRadius:4,borderSkipped:'start',maxBarThickness:46},
+    {label:'Pending',data:E.map(o=>pend(o.e).length),backgroundColor:css('--s2'),borderRadius:4,borderSkipped:'start',maxBarThickness:46}]},opts({legend:true,labels:true}));
+  // c9: pending by territory
+  const terrs=[...new Set(EA.flatMap(o=>o.e.map(r=>r.terr)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  draw('c9','bar',{labels:terrs,datasets:EA.map(o=>ds(o.x,terrs.map(t=>pend(o.e).filter(r=>r.terr===t).length)))},opts({legend:true,labels:true}));
+  draw('c12','bar',{labels:terrs,datasets:EA.map(o=>ds(o.x,terrs.map(t=>o.e.filter(r=>r.terr===t&&r.comp==='DONE TRFS').length)))},opts({legend:true,labels:true}));
+  // c10: pending ageing buckets
+  draw('c10','bar',{labels:BUCKETS,datasets:E.map(o=>ds(o.x,BUCKETS.map(b=>pend(o.e).filter(r=>r.age!=null&&bucket(r.age)===b).length)))},opts({legend:true,labels:true}));
+  // c11: pending support needed (top 8 overall)
+  const tl=E.map(o=>new Map(tally(pend(o.e),r=>r.support,100).map(t=>[t.label.toLowerCase(),t])));
+  const tot=new Map();tl.forEach(m=>m.forEach((t,k)=>{const q=tot.get(k)||{label:t.label,n:0};q.n+=t.n;tot.set(k,q)}));
+  const top=[...tot.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,8);
+  draw('c11','bar',{labels:top.map(([k,t])=>t.label),datasets:E.map((o,i)=>ds(o.x,top.map(([k])=>(tl[i].get(k)||{n:0}).n)))},
+    opts({h:true,legend:true,labels:true}),Math.max(260,top.length*(ws.length*15+14)+80));
+  // key figures table
+  const kt=kpiTable();
+  $('cmpkpi').innerHTML='<table><tr>'+kt.head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+kt.body.map(r=>{
+    const fmt=v=>r.key==='pct'?v+'%':v,cls=r.g===0||r.d===0?'':((r.d*r.g)>0?'good':'bad');
+    return `<tr><td>${esc(r.label)}</td>${r.v.map(v=>`<td>${fmt(v)}</td>`).join('')}<td class="${cls}">${r.d>0?'+':''}${r.d}${r.key==='pct'?' pts':''}</td></tr>`}).join('')+'</table>';
+  const tt=terrTables();
+  const fm=r=>v=>v;
+  $('cmpterr').innerHTML='<table><tr>'+tt.head.map((h,i)=>`<th${i<2?' style="text-align:left"':''}>${esc(h)}</th>`).join('')+'</tr>'+tt.body.map(r=>{
+    const cls=r.g===0||r.d===0?'':((r.d*r.g)>0?'good':'bad');
+    return `<tr${r.terr?' style="border-top:2px solid var(--line)"':''}><td style="font-weight:600">${esc(r.terr)}</td><td style="text-align:left">${esc(r.label)}</td>${r.v.map(v=>`<td>${v}</td>`).join('')}<td class="${cls}">${r.d>0?'+':''}${r.d}</td></tr>`}).join('')+'</table>'+
+    '<div style="margin:14px 0 6px;font-weight:600;font-size:13px">Changes '+esc(tt.A.label)+' → '+esc(tt.B.label)+' by territory</div><table><tr>'+tt.chHead.map((h,i)=>`<th${i?'':' style="text-align:left"'}>${esc(h)}</th>`).join('')+'</tr>'+
+    tt.ch.map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('')+'</table>';
+  // what changed between the two newest ticked weeks
+  const cd=changesData();
+  $('chgt').innerHTML=`What changed: ${esc(cd.A.label)} → ${esc(cd.B.label)} <span style="font-weight:400;color:var(--muted)">(${esc(UNIT[VIEW])}, territory: ${esc($('fTerr').value)})</span>`;
+  $('chgc').innerHTML=cd.counts.map(([l,n])=>`<div class="c"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('chgl').innerHTML=cd.rows.length?'<table class="sites"><tr><th>Change</th><th>Site (PLA ID · name)</th><th>Territory</th><th class="n">Ageing (days)</th><th>Support needed</th><th>Planned rectification</th></tr>'+
+    cd.rows.map(r=>`<tr><td>${esc(r.type)}</td><td class="wrap">${esc(r.site)}</td><td>${esc(r.terr)}</td><td class="n">${r.age==null?'':r.age}</td><td class="wrap">${esc(r.support)}</td><td>${esc(r.plan)}</td></tr>`).join('')+'</table>':
+    '<div class="notes">No changes between these two weeks.</div>';
+}
+function renderHistory(){
+  const kp=x=>{const p=kpiVals(snapEntsAll(x)),l=kpiVals(snapUni(x));return `${p.pending} / ${p.total} physical · ${l.pending} / ${l.total} logical`};
+  $('hist').innerHTML='<tr><th>Graphs</th><th>Week name</th><th>As of</th><th>Excel file</th><th>Pending / total</th><th></th></tr>'+
+    SNAPS.map(x=>`<tr class="${x.id===CUR?'cur':''}" data-id="${x.id}"><td><input type="checkbox" class="hs" ${SEL.includes(x.id)?'checked':''}></td>
+      <td><input type="text" class="hl" value="${esc(x.label)}"></td><td><input type="date" class="hd" value="${esc(x.asof)}"></td>
+      <td class="wrap">${esc(x.file||'')}</td><td>${kp(x)}</td>
+      <td style="white-space:nowrap">${x.id===CUR?'<b style="color:var(--s1)">● viewing</b>':'<button class="ho">Open</button>'} <button class="hx" title="Delete this saved week">Delete</button></td></tr>`).join('');
+  $('histnote').innerHTML=(SNAP_ERR?`<span class="bad">${esc(SNAP_ERR)}</span>`:'<span>The history is stored in this browser only. Use Export history now and then as a backup, and Import history to restore it.</span>');
+}
+
+/* ---------- pivots ---------- */
+const FIELDS={
+  'Territory':r=>r.terr,'TRFS completion':r=>r.comp,'Status':r=>r.status,
+  'Support needed':r=>r.support||'(none)','Tech':r=>r.tech,'PLA ID':r=>r.pla||'(blank)','Site (BCF)':r=>r.bcf||'(blank)',
+  'Returned week':r=>r.ret?wkLabel(wkStart(r.ret)):'(no date)','Ageing bucket':r=>bucket(r.age),
+  'Planned rectification':r=>r.planned||'(none)'
+};
+const M_PLAX='Unique PLA ID (as in your Excel pivot)';
+const MEAS={[M_PHYS]:r=>r.plas,[M_LOG]:r=>r.noms,[M_BCF]:r=>r.bcfs,[M_PLAX]:r=>r.pla||'#N/A'};
+function pivot(rows,rf,cf,mf){
+  const rk=FIELDS[rf],ck=cf==='(none)'?null:FIELDS[cf],mk=MEAS[mf];
+  const cell=new Map(),rt=new Map(),ct=new Map(),gt=new Set(),rs=new Set(),cs=new Set();
+  const add=(m,k,v)=>{let s=m.get(k);if(!s)m.set(k,s=new Set());s.add(v)};
+  rows.forEach(r=>{
+    let vs=mk(r);if(!Array.isArray(vs))vs=[vs];vs=vs.filter(Boolean);if(!vs.length)return;
+    const a=rk(r),b=ck?ck(r):'';
+    rs.add(a);if(ck)cs.add(b);
+    vs.forEach(v=>{add(rt,a,v);gt.add(v);if(ck){add(cell,a+'\u0001'+b,v);add(ct,b,v)}});
+  });
+  const R=order(rf,[...rs]),C=ck?order(cf,[...cs]):[];
+  const aoa=[[rf+(ck?' \\ '+cf:''),...C,ck?'Grand total':mf]];
+  R.forEach(a=>aoa.push([a,...C.map(b=>(cell.get(a+'\u0001'+b)||{size:0}).size),rt.get(a).size]));
+  aoa.push(['Grand total',...C.map(b=>ct.get(b).size),gt.size]);
+  return aoa;
+}
+function pivotHTML(aoa){
+  const inner=aoa.slice(1,-1).flatMap(r=>r.slice(1,-1)),max=Math.max(1,...inner);
+  const hex=css('--s1').replace('#',''),rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)).join(',');
+  return '<table>'+aoa.map((row,ri)=>'<tr'+(ri===aoa.length-1&&ri>0?' class="tot"':'')+'>'+row.map((c,ci)=>{
+    if(ri===0)return `<th>${esc(c)}</th>`;
+    if(ci===0)return `<td>${esc(c)}</td>`;
+    const inside=ri<aoa.length-1&&ci<row.length-1;
+    const st=inside&&c>0?` style="background:rgba(${rgb},${(0.1+0.5*c/max).toFixed(2)})"`:'';
+    return `<td class="${ci===row.length-1?'tot':''}"${st}>${inside&&!c?'':c}</td>`;
+  }).join('')+'</tr>').join('')+'</table>';
+}
+function renderPivots(){
+  const rows=entities(VIEW),m1=MEASE[VIEW],m2=VIEW==='log'?M_PLAX:M_LOG;
+  const s1=VIEW==='phys'?'Phys':'Logical',s2=VIEW==='log'?'PLA':'Logical';
+  const S={
+    ['Completion x Terr ('+s1+')']:['p1','pt1',rows,'TRFS completion','Territory',m1],
+    ['Completion x Terr ('+s2+')']:['p2','pt2',rows,'TRFS completion','Territory',m2],
+    ['Status x Terr ('+s1+')']:['p3','pt3',rows,'Status','Territory',m1],
+    ['Status x Terr ('+s2+')']:['p4','pt4',rows,'Status','Territory',m2],
+    ['Weekly x Terr ('+s1+')']:['p5','pt5',rows,'Returned week','Territory',m1]};
+  PIVOTS={};
+  for(const [name,[id,tid,rws,rf,cf,mf]] of Object.entries(S)){
+    const a=pivot(rws,rf,cf,mf);PIVOTS[name.slice(0,31)]=a;$(id).innerHTML=pivotHTML(a);$(tid).textContent='· '+mf;
+  }
+  renderCustom();
+}
+function initCustom(){
+  const f=Object.keys(FIELDS);
+  if(!$('pr').options.length){
+    $('pr').innerHTML=f.map(x=>`<option>${x}</option>`).join('');
+    $('pc').innerHTML='<option>(none)</option>'+f.map(x=>`<option>${x}</option>`).join('');
+    $('pm').innerHTML=Object.keys(MEAS).map(x=>`<option>${x}</option>`).join('');
+    $('pr').value='Support needed';$('pc').value='Territory';$('pm').value=MEASE[VIEW];
+    ['pr','pc','pm'].forEach(i=>$(i).onchange=renderCustom);
+  }
+}
+function renderCustom(){
+  const a=pivot(entities(VIEW),$('pr').value,$('pc').value,$('pm').value);
+  PIVOTS['Custom pivot']=a;$('p6').innerHTML=pivotHTML(a);
+}
+
+/* ---------- site list ---------- */
+function siteList(rows,q){
+  const g=new Map();
+  rows.filter(r=>r.comp!=='DONE TRFS').forEach(r=>{
+    const k=r.pk+'|'+r.terr;
+    const o=g.get(k)||{bcfs:new Set(),terr:r.terr,pla:new Set(),n:0,age:-1,sup:new Set(),st:new Set(),tech:new Set()};
+    o.n++;if(r.tech)o.tech.add(r.tech);if(r.pla)o.pla.add(r.pla);if(r.bcf)o.bcfs.add(r.bcf);if(r.age!=null&&r.age>o.age)o.age=r.age;
+    r.support.split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>o.sup.add(s));o.st.add(r.status);g.set(k,o);
+  });
+  let list=[...g.values()].sort((a,b)=>b.age-a.age);
+  if(q)list=list.filter(o=>[[...o.bcfs].join(' '),o.terr,[...o.pla].join(' '),[...o.sup].join(' '),[...o.st].join(' '),[...o.tech].join(' ')].join(' ').toLowerCase().includes(q));
+  return list;
+}
+function renderSites(rows){
+  const list=siteList(rows,$('q').value.trim().toLowerCase());
+  const shown=list.slice(0,150),max=Math.max(1,...shown.map(o=>o.age));
+  $('qn').textContent=`${shown.length} of ${list.length} sites`+(list.length>150?' (search to narrow down)':'');
+  $('tb').innerHTML='<tr><th>Physical site (PLA ID)</th><th>Site name (BCF)</th><th>Territory</th><th class="n">Pending logical sites</th><th>TECH</th><th class="n">Oldest (days)</th><th>Support needed</th><th>Status</th></tr>'+
+    shown.map(o=>`<tr><td>${esc([...o.pla].join(', ')||'(no PLA ID)')}</td><td class="wrap">${esc([...o.bcfs].join(', ')||'(blank)')}</td><td>${esc(o.terr)}</td><td class="n">${o.n}</td><td class="wrap">${esc([...o.tech].join(', '))}</td>
+      <td class="n">${o.age<0?'':o.age}<span class="agebar" style="width:${o.age<0?0:Math.round(o.age/max*70)}px"></span></td>
+      <td class="wrap">${esc([...o.sup].join(', '))}</td><td class="wrap">${esc([...o.st].join(' / '))}</td></tr>`).join('');
+}
+
+/* ---------- render all ---------- */
+function byTerrFilter(a){const t=$('fTerr').value;return t==='All'?a:a.filter(r=>r.terr===t)}
+function filtered(){return byTerrFilter(entities(VIEW))}
+function baseFiltered(){return byTerrFilter(UNI)}
+function renderAll(){
+  if(!loaded)return;
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===VIEW));
+  const rows=filtered();
+  {const cs=SNAPS.find(x=>x.id===CUR),nm=cs?cs.label+' · as of '+cs.asof+' · '+(cs.file||''):(META.demo?'Demo data (not saved)':META.file||'');
+   document.querySelectorAll('.curname').forEach(e=>e.textContent=nm)}
+  renderKPIs(rows,baseFiltered());renderCharts(rows);renderPivots();renderSites(baseFiltered());
+}
+
+/* ---------- wiring ---------- */
+function handleFile(f){
+  if(!f)return;
+  if(/\.json$/i.test(f.name))return importHistory(f);
+  const r=new FileReader();
+  r.onload=e=>readWorkbook(e.target.result,f.name);
+  r.readAsArrayBuffer(f);
+}
+$('file').onchange=e=>{handleFile(e.target.files[0]);e.target.value=''};
+['dragover','dragenter'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('empty').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('empty').classList.remove('over')}));
+document.addEventListener('drop',e=>handleFile(e.dataTransfer.files[0]));
+$('hexp').onclick=exportHistory;
+function setWk(hide,redraw){$('wkbody').style.display=hide?'none':'';$('wkt').textContent=hide?'▼ Show':'▲ Hide';if(redraw)renderAll()}
+setWk(lsGet('trfs_wkhide')===true);
+$('wkt').onclick=()=>{const h=$('wkbody').style.display!=='none';lsSet('trfs_wkhide',h);setWk(h,!h)};
+$('hfile').onchange=e=>{if(e.target.files[0])importHistory(e.target.files[0]);e.target.value=''};
+$('hfile2').onchange=e=>{if(e.target.files[0])importHistory(e.target.files[0]);e.target.value=''};
+$('hist').addEventListener('change',e=>{
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;const sn=SNAPS.find(x=>x.id===tr.dataset.id);if(!sn)return;
+  if(e.target.classList.contains('hs')){SEL=e.target.checked?[...SEL,sn.id]:SEL.filter(i=>i!==sn.id)}
+  else if(e.target.classList.contains('hl')){sn.label=e.target.value.trim()||sn.label;saveSnaps();if(sn.id===CUR)load(sn.rows.map(unpackRow),{file:sn.file,sheet:'-',total:sn.total,dups:sn.dups||0,fromSnap:true,snapId:sn.id});}
+  else if(e.target.classList.contains('hd')){if(e.target.value){sn.asof=e.target.value;SNAPS.sort((a,b)=>String(a.asof).localeCompare(String(b.asof)));saveSnaps()}}
+  renderAll();
+});
+$('hist').addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=tr.dataset.id;
+  if(e.target.classList.contains('ho'))openSnap(id);
+  if(e.target.classList.contains('hx')){
+    const sn=SNAPS.find(x=>x.id===id);if(!confirm('Delete "'+sn.label+'" from the saved weeks?'))return;
+    SNAPS=SNAPS.filter(x=>x.id!==id);SEL=SEL.filter(i=>i!==id);if(!SEL.length)defaultSel();saveSnaps();
+    if(id===CUR){CUR=null;if(SNAPS.length)openSnap(SNAPS[SNAPS.length-1].id);else renderAll()}else renderAll();
+  }
+});
+$('fTerr').onchange=renderAll;
+$('q').oninput=()=>renderSites(baseFiltered());
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{
+  VIEW=b.dataset.v;lsSet('trfs_view',VIEW);
+  if($('pm').options.length)$('pm').value=MEASE[VIEW];
+  renderAll();
+});
+$('theme').onclick=()=>{
+  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);
+  const n=dark?'light':'dark';document.documentElement.dataset.theme=n;lsSet('trfs_theme',n);renderAll();
+};
+{const t=lsGet('trfs_theme');if(t)document.documentElement.dataset.theme=t}
+$('print').onclick=()=>window.print();
+loadSnaps();if(SNAPS.length)openSnap(SNAPS[SNAPS.length-1].id);
+renderFileBar();fhInit();
+let _t=null;
+window.addEventListener('beforeprint',()=>{_t=document.documentElement.dataset.theme;document.documentElement.dataset.theme='light';renderAll()});
+window.addEventListener('afterprint',()=>{if(_t)document.documentElement.dataset.theme=_t;else delete document.documentElement.dataset.theme;renderAll()});
+/* ---------- Excel report (charts as pictures + all tables) ---------- */
+function snapshotCharts(){
+  const root=document.documentElement,prev=root.dataset.theme,wkHid=$('wkbody').style.display==='none';
+  if(wkHid)$('wkbody').style.display='';
+  root.dataset.theme='light';SNAPMODE=true;renderCharts(filtered());SNAPMODE=false;
+  const out={};
+  ['c13','c14','c15','c16','c1','c2','c3','c4','c5','c6','c7',...CMP_IDS.filter(i=>charts[i])].forEach(id=>{
+    const c=$(id),o=document.createElement('canvas');o.width=c.width;o.height=c.height;
+    const x=o.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,o.width,o.height);x.drawImage(c,0,0);
+    const d=charts[id].data;
+    out[id]={url:o.toDataURL('image/png'),w:c.clientWidth,h:c.clientHeight,title:$('w'+id.slice(1)).previousElementSibling.textContent,
+      labels:d.labels.slice(),series:d.datasets.map(s=>({name:s.label||'Nominations',data:s.data.slice()}))};
+  });
+  if(prev)root.dataset.theme=prev;else delete root.dataset.theme;
+  if(wkHid)$('wkbody').style.display='none';
+  renderAll();
+  return out;
+}
+async function exportReport(){
+  if(!loaded)return;
+  const btn=$('xl'),old=btn.textContent;btn.disabled=true;btn.textContent='Building report…';
+  try{
+    const snap=snapshotCharts(),rows=filtered(),k=kpiVals(rows);
+    const wb=new ExcelJS.Workbook();wb.created=new Date();
+    const bold=r=>{r.font={bold:true}};
+    const hdr=r=>{r.font={bold:true};r.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE8EEF5'}}};
+
+    // Summary sheet: KPIs + the six graphs as pictures
+    const ws=wb.addWorksheet('Summary',{views:[{showGridLines:false}]});
+    ws.columns=Array.from({length:20},()=>({width:9.5}));
+    ws.getCell('A1').font={bold:true,size:16};
+    ws.getCell('A1').value='BFT to TRFS Weekly Monitoring  ·  By '+AUTHOR;
+    wb.creator=AUTHOR;
+    ws.getCell('A2').value=$('sub').textContent;
+    ws.getCell('A3').value='Territory filter: '+$('fTerr').value+' (KPIs, graphs, site list). Pivot sheets cover all territories.';
+    const base=baseFiltered(),u=UNIT[VIEW];
+    ws.getCell('A4').value='Counting by: '+UNIT1[VIEW]+' · '+$('rule').textContent;
+    const kp=[['Physical sites (PLA ID)',new Set(base.map(x=>x.pk)).size],['Logical sites (nominations)',base.length],['Site names (BCF)',new Set(base.map(x=>x.bcf||'(blank)')).size],
+      ['DONE TRFS ('+u+')',k.done],['DONE TRFS % ('+u+')',(k.total?Math.round(k.done/k.total*100):0)+'%'],['Pending ('+u+')',k.pending],
+      ['Avg ageing, pending (days)',k.avgAge],['Pending over 30 days',k.over30],['Pending, needs onsite',k.onsite]];
+    let r=6;ws.getCell('A'+r).value='Key figures';bold(ws.getRow(r));r++;
+    kp.forEach(([l,v])=>{ws.getCell('A'+r).value=l;ws.getCell('E'+r).value=v;ws.getCell('E'+r).alignment={horizontal:'right'};r++});
+    [...$('notes').children].forEach(n=>{ws.getCell('A'+r).value=n.textContent.replace(/^•\s*/,'');ws.getCell('A'+r).font={italic:true,color:{argb:'FF666666'}};r++});
+    r+=1;
+    const ids=['c13','c14','c15','c16','c1','c2','c3','c4','c5','c6','c7'],PX=20;
+    for(let i=0;i<ids.length;i+=2){
+      let rowH=0;
+      for(let j=0;j<2&&i+j<ids.length;j++){
+        const s=snap[ids[i+j]],w=Math.min(s.w,620),h=Math.round(s.h*w/s.w);
+        const t=ws.getCell(r,j?10:1);t.value=s.title;t.font={bold:true};
+        const id=wb.addImage({base64:s.url,extension:'png'});
+        ws.addImage(id,{tl:{col:j?9.05:0.05,row:r+0.2},ext:{width:w,height:h}});
+        rowH=Math.max(rowH,h);
+      }
+      r+=Math.ceil(rowH/PX)+2;
+    }
+
+    // Chart data sheet (the numbers behind every graph)
+    const cd=wb.addWorksheet('Chart data');cd.getColumn(1).width=44;
+    let cr=1;
+    Object.keys(snap).forEach(id=>{
+      const s=snap[id];cd.getCell(cr,1).value=s.title;cd.getCell(cr,1).font={bold:true,size:12};cr++;
+      const h=cd.getRow(cr);h.values=['',...s.series.map(x=>x.name)];hdr(h);cr++;
+      s.labels.forEach((l,i)=>{cd.getRow(cr).values=[l,...s.series.map(x=>x.data[i])];cr++});
+      cr++;
+    });
+    cd.columns.forEach((c,i)=>{if(i>0)c.width=16});
+
+    // Week comparison: saved weeks side by side, graphs, and what changed
+    const kt=kpiTable(),chd=changesData();
+    if(kt){
+      const wc=wb.addWorksheet('Week comparison',{views:[{showGridLines:false}]});
+      wc.getColumn(1).width=34;for(let c=2;c<=14;c++)wc.getColumn(c).width=17;
+      wc.getCell('A1').value='Week-over-week comparison';wc.getCell('A1').font={bold:true,size:16};
+      wc.getCell('A2').value='Counting by '+UNIT1[VIEW]+' · territory: '+$('fTerr').value+' · weeks: '+kt.ws.map(x=>x.label+' ('+x.asof+')').join(', ');
+      let wr=4;wc.getRow(wr).values=kt.head;hdr(wc.getRow(wr));wr++;
+      kt.body.forEach(b=>{wc.getRow(wr).values=[b.label,...b.v.map(v=>b.key==='pct'?v+'%':v),(b.d>0?'+':'')+b.d+(b.key==='pct'?' pts':'')];wr++});
+      const tt=terrTables();
+      wr+=1;wc.getCell(wr,1).value='By territory (all territories)';wc.getCell(wr,1).font={bold:true,size:12};wr++;
+      wc.getRow(wr).values=tt.head;hdr(wc.getRow(wr));wr++;
+      tt.body.forEach(b=>{wc.getRow(wr).values=[b.terr,b.label,...b.v,(b.d>0?'+':'')+b.d];wr++});
+      wr++;wc.getRow(wr).values=tt.chHead;hdr(wc.getRow(wr));wr++;
+      tt.ch.forEach(r=>{wc.getRow(wr).values=r;wr++});
+      wr+=1;wc.getCell(wr,1).value='What changed: '+chd.A.label+' → '+chd.B.label;wc.getCell(wr,1).font={bold:true,size:12};wr++;
+      chd.counts.forEach(([l,n])=>{wc.getCell(wr,1).value=l;wc.getCell(wr,2).value=n;wr++});
+      wr++;wc.getRow(wr).values=['Change','Site (PLA ID · name)','Territory','Ageing (days)','Support needed','Planned rectification'];hdr(wc.getRow(wr));wr++;
+      chd.rows.forEach(x=>{wc.getRow(wr).values=[x.type,x.site,x.terr,x.age==null?'':x.age,x.support,x.plan];wr++});
+      wc.getColumn(2).width=44;wc.getColumn(5).width=30;
+      wr+=2;
+      const cmids=CMP_IDS.filter(i=>snap[i]);
+      for(let i=0;i<cmids.length;i+=2){
+        let rowH=0;
+        for(let j=0;j<2&&i+j<cmids.length;j++){
+          const sc=snap[cmids[i+j]],w=Math.min(sc.w,560),h=Math.round(sc.h*w/sc.w);
+          const t=wc.getCell(wr,j?6:1);t.value=sc.title;t.font={bold:true};
+          const iid=wb.addImage({base64:sc.url,extension:'png'});
+          wc.addImage(iid,{tl:{col:j?5.05:0.05,row:wr+0.2},ext:{width:w,height:h}});
+          rowH=Math.max(rowH,h);
+        }
+        wr+=Math.ceil(rowH/PX)+2;
+      }
+    }
+    // Saved weeks list
+    const sw=wb.addWorksheet('Saved weeks');
+    sw.columns=[['Week',18],['As of',14],['Excel file',44],['Physical sites',15],['Physical pending',17],['Logical sites',14],['Logical pending',16]].map(([header,width])=>({header,width}));
+    SNAPS.forEach(x=>{const p=kpiVals(entsOf(snapUni(x),'phys')),l=kpiVals(snapUni(x));sw.addRow([x.label,x.asof,x.file||'',p.total,p.pending,l.total,l.pending])});
+    hdr(sw.getRow(1));
+
+    // Pivot sheets
+    for(const [name,aoa] of Object.entries(PIVOTS)){
+      const p=wb.addWorksheet(name.slice(0,31));
+      aoa.forEach(a=>p.addRow(a));
+      hdr(p.getRow(1));bold(p.getRow(aoa.length));
+      p.getColumn(1).width=44;for(let c=2;c<=aoa[0].length;c++)p.getColumn(c).width=15;
+      p.views=[{state:'frozen',ySplit:1,xSplit:1}];
+    }
+
+    // Logical vs physical: both views side by side, whatever view is on screen
+    const lp=wb.addWorksheet('Logical vs Physical');lp.getColumn(1).width=44;
+    let lr=1;
+    [['phys','Physical sites (PLA ID)'],['log','Logical sites (NOMINATION ID)']].forEach(([v,label])=>{
+      [['TRFS completion'],['Status']].forEach(([f])=>{
+        lp.getCell(lr,1).value=label+' · '+f+' × Territory';lp.getCell(lr,1).font={bold:true,size:12};lr++;
+        const a=pivot(entities(v),f,'Territory',MEASE[v]);
+        a.forEach((row,i)=>{lp.addRow(row);if(i===0)hdr(lp.getRow(lr));if(i===a.length-1)bold(lp.getRow(lr));lr++});
+        lr++;
+      });
+    });
+    for(let c=2;c<=6;c++)lp.getColumn(c).width=15;
+
+    // Register: every logical site (nomination) listed under its physical site (PLA ID)
+    const rg=wb.addWorksheet('Physical-Logical sites');
+    rg.columns=[['Physical site (PLA ID)',22],['Site name (BCF)',30],['Logical site (NOMINATION ID)',24],['TECH',12],['Territory',14],['TRFS completion',17],
+      ['Status',40],['Returned date',14],['Ageing (days)',11],['Support needed',28],['Remarks',40],['Physical site status',20]].map(([header,width])=>({header,width}));
+    const physDone=new Map(entities('phys').map(e=>[e.pk,e.comp==='DONE TRFS']));
+    UNI.slice().sort((a,b)=>String(a.pk).localeCompare(String(b.pk))||a.nom.localeCompare(b.nom)).forEach(e=>{
+      rg.addRow([e.pla||'(no PLA ID)',e.bcf,e.nom,e.tech,e.terr,e.comp,e.status,e.ret?ymd(e.ret):'',e.age==null?'':e.age,e.support,e.rem,physDone.get(e.pk)?'DONE TRFS':'Pending']);
+    });
+    hdr(rg.getRow(1));rg.views=[{state:'frozen',ySplit:1}];rg.autoFilter={from:'A1',to:'L1'};
+
+    // Site list (all sites not fully DONE for the current view and filter)
+    const sl=wb.addWorksheet('Sites waiting longest');
+    sl.columns=[{header:'Physical site (PLA ID)',width:22},{header:'Site name (BCF)',width:34},{header:'Territory',width:14},{header:'Pending logical sites',width:12},{header:'TECH',width:20},
+      {header:'Oldest (days)',width:12},{header:'Support needed',width:30},{header:'Status',width:42}];
+    siteList(base,'').forEach(o=>sl.addRow([[...o.pla].join(', ')||'(no PLA ID)',[...o.bcfs].join(', '),o.terr,o.n,[...o.tech].join(', '),o.age<0?'':o.age,[...o.sup].join(', '),[...o.st].join(' / ')]));
+    hdr(sl.getRow(1));sl.views=[{state:'frozen',ySplit:1}];sl.autoFilter={from:'A1',to:'H1'};
+
+    // Clean data
+    const cl=wb.addWorksheet('Clean data (unique)');
+    cl.columns=[['NOMINATION ID',22],['SITE (BCF)',28],['PLA ID',14],['TERRITORY',14],['TRFS COMPLETION',18],['STATUS',40],['SUPPORT NEEDED',26],
+      ['RETURNED DATE',14],['AGEING',9],['REMARKS',40],['TECH',12]].map(([header,width])=>({header,width}));
+    UNI.forEach(x=>cl.addRow([x.nom,x.bcf,x.pla,x.terr,x.comp,x.status,x.support,x.ret?ymd(x.ret):'',x.age==null?'':x.age,x.rem,x.tech]));
+    hdr(cl.getRow(1));cl.views=[{state:'frozen',ySplit:1}];cl.autoFilter={from:'A1',to:'K1'};
+
+    const buf=await wb.xlsx.writeBuffer();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download='TRFS-weekly-report-'+ymd(new Date())+'.xlsx';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }catch(e){alert('Could not build the Excel report: '+e.message)}
+  btn.disabled=false;btn.textContent=old;
+}
+$('xl').onclick=exportReport;
+
+/* ---------- PowerPoint report ---------- */
+function loadScript(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('blocked '+u));document.head.appendChild(e)})}
+async function ensurePptx(){
+  if(typeof PptxGenJS!=='undefined')return;
+  for(const u of ['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js']){
+    try{await loadScript(u);if(typeof PptxGenJS!=='undefined')return}catch(e){}
+  }
+  throw new Error('the PowerPoint library could not be downloaded. Check that your network allows cdn.jsdelivr.net or unpkg.com, then try again.');
+}
+async function exportPPT(){
+  if(!loaded)return;
+  const btn=$('ppt'),old=btn.textContent;btn.disabled=true;btn.textContent='Building slides…';
+  try{
+    await ensurePptx();
+    const snap=snapshotCharts(),rows=filtered(),base=baseFiltered(),k=kpiVals(rows),u=UNIT[VIEW];
+    const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.title='BFT to TRFS Weekly Monitoring';
+    const ERI=true;   // Ericsson-style: black / Ericsson blue / white, no logo
+    const F='Calibri',INK=ERI?'000000':'14212B',MUT=ERI?'555555':'566873',ACC=ERI?'0082F0':'257DE0',LINE='D9E1E6',HF=ERI?'0082F0':'E8EEF5',HC=ERI?'FFFFFF':INK;
+    const terr=$('fTerr').value,today=ymd(new Date());
+    const footer=(sl,n)=>{sl.addText(`BFT to TRFS Weekly Monitoring · ${today} · counting by ${u} · territory: ${terr}`,{x:0.5,y:7.05,w:10.5,h:0.3,fontSize:9,color:MUT,fontFace:F});
+      sl.addText(String(n),{x:12.2,y:7.05,w:0.6,h:0.3,fontSize:9,color:MUT,align:'right',fontFace:F})};
+    const head=(sl,t,sub)=>{if(ERI)sl.addShape(pptx.ShapeType.rect,{x:0,y:0,w:13.33,h:0.14,fill:{color:ACC},line:{color:ACC}});sl.addText(t,{x:0.5,y:0.35,w:12.3,h:0.6,fontSize:26,bold:true,color:INK,fontFace:F});
+      if(sub)sl.addText(sub,{x:0.5,y:0.95,w:12.3,h:0.35,fontSize:13,color:MUT,fontFace:F})};
+    let n=1;
+    // 1 title
+    let sl=pptx.addSlide();
+    if(ERI)sl.background={color:'000000'};
+    sl.addShape(pptx.ShapeType.rect,{x:0,y:0,w:0.35,h:7.5,fill:{color:ACC},line:{color:ACC}});
+    sl.addText('BFT to TRFS Weekly Monitoring',{x:0.9,y:2.3,w:11.5,h:1,fontSize:40,bold:true,color:ERI?'FFFFFF':INK,fontFace:F});
+    sl.addText(`${UNIT1[VIEW]} · territory: ${terr}`,{x:0.9,y:3.35,w:11.5,h:0.5,fontSize:20,color:ACC,fontFace:F});
+    sl.addText($('sub').textContent,{x:0.9,y:4.0,w:11.5,h:0.8,fontSize:14,color:ERI?'BBBBBB':MUT,fontFace:F,valign:'top'});
+    sl.addText('Report date '+today,{x:0.9,y:4.9,w:11.5,h:0.4,fontSize:14,color:ERI?'BBBBBB':MUT,fontFace:F});
+    sl.addText('By '+AUTHOR,{x:0.9,y:3.0,w:11.5,h:0.4,fontSize:16,color:ERI?'BBBBBB':MUT,fontFace:F});
+    pptx.author=AUTHOR;
+    // 2 key figures
+    sl=pptx.addSlide();n++;head(sl,'Key figures',$('rule').textContent);
+    const pct=k.total?Math.round(k.done/k.total*100):0;
+    const cards=[['Physical sites (PLA ID)',new Set(base.map(x=>x.pk)).size],['Logical sites (nominations)',base.length],['Site names (BCF)',new Set(base.map(x=>x.bcf||'(blank)')).size],
+      ['DONE TRFS ('+u+')',k.done+'  ('+pct+'%)'],['Pending ('+u+')',k.pending],['Avg ageing, pending',k.avgAge+' days'],['Pending over 30 days',k.over30],['Pending, needs onsite',k.onsite]];
+    cards.forEach(([l,v],i)=>{
+      const x=0.5+(i%4)*3.1,y=1.7+Math.floor(i/4)*2.2;
+      sl.addShape(pptx.ShapeType.roundRect,{x,y,w:2.9,h:1.9,fill:{color:'F4F6F7'},line:{color:LINE,width:1},rectRadius:0.1});
+      sl.addText(l,{x:x+0.2,y:y+0.15,w:2.5,h:0.6,fontSize:13,color:MUT,fontFace:F,valign:'top'});
+      sl.addText(String(v),{x:x+0.2,y:y+0.8,w:2.5,h:0.9,fontSize:30,bold:true,color:INK,fontFace:F});
+    });
+    const notes=[...$('notes').children].map(e=>e.textContent.replace(/^•\s*/,''));
+    if(notes.length)sl.addText(notes.map(t=>({text:t,options:{bullet:true,breakLine:true}})),{x:0.5,y:6.1,w:12.3,h:0.9,fontSize:11,color:MUT,fontFace:F,valign:'top'});
+    footer(sl,n);
+    // pie (donut) overview
+    sl=pptx.addSlide();n++;head(sl,'Overview',`${UNIT1[VIEW]} · territory: ${terr}`);
+    ['c13','c14','c15','c16'].forEach((id,i)=>{
+      const s2=snap[id],x=0.5+i*3.1,k2=Math.min(3.0/s2.w,3.9/s2.h),w=s2.w*k2,h=s2.h*k2;
+      sl.addText(s2.title.replace(/\s+/g,' ').replace(/\s*·\s*days/,'').trim(),{x,y:1.45,w:3.0,h:0.5,fontSize:12,bold:true,color:INK,fontFace:F,align:'center',valign:'middle'});
+      sl.addImage({data:s2.url,x:x+(3.0-w)/2,y:1.95,w,h});
+    });
+    footer(sl,n);
+    // 3.. one slide per graph
+    ['c1','c3','c4','c2','c5','c6','c7',...CMP_IDS.filter(i=>snap[i])].forEach(id=>{
+      const s=snap[id];sl=pptx.addSlide();n++;
+      head(sl,s.title.replace(/\s+/g,' ').trim());
+      const W=12.3,H=5.4,r=s.w/s.h;let w=W,h=W/r;if(h>H){h=H;w=H*r}
+      sl.addImage({data:s.url,x:0.5+(W-w)/2,y:1.45,w,h});footer(sl,n);
+    });
+    // week-over-week figures and changes
+    const kt=kpiTable(),chd=changesData();
+    if(kt){
+      sl=pptx.addSlide();n++;head(sl,'Key figures, week by week',`${UNIT1[VIEW]} · territory: ${terr}`);
+      const cw=[3.6].concat(Array(kt.ws.length+1).fill(Math.min(2.1,(12.3-3.6)/(kt.ws.length+1))));
+      const kd=[kt.head.map(h=>({text:h,options:{bold:true,fill:{color:HF},color:HC,fontFace:F,fontSize:13,align:'left'}}))].concat(kt.body.map(b=>{
+        const cls=b.g===0||b.d===0?INK:((b.d*b.g)>0?'0B8F6F':'C62828');
+        return [b.label,...b.v.map(v=>b.key==='pct'?v+'%':String(v)),(b.d>0?'+':'')+b.d+(b.key==='pct'?' pts':'')].map((c,ci,arr)=>({text:String(c),options:{
+          color:ci===arr.length-1?cls:INK,bold:ci===arr.length-1,fontFace:F,fontSize:13,align:ci===0?'left':'right',border:[{type:'none'},{type:'none'},{type:'solid',pt:0.75,color:LINE},{type:'none'}]}}))}));
+      sl.addTable(kd,{x:0.5,y:1.5,w:cw.reduce((a,b)=>a+b,0),colW:cw,rowH:0.42,margin:[0.04,0.1,0.04,0.1]});
+      footer(sl,n);
+      {const tt=terrTables();sl=pptx.addSlide();n++;head(sl,'By territory, week by week','All territories · '+UNIT1[VIEW]);
+        const tw=[1.5,3.2].concat(Array(tt.ws.length+1).fill(Math.min(1.9,(12.3-4.7)/(tt.ws.length+1))));
+        const td=[tt.head.map(h=>({text:h,options:{bold:true,fill:{color:HF},color:HC,fontFace:F,fontSize:11,align:'left'}}))].concat(tt.body.map(b=>{
+          const cls=b.g===0||b.d===0?INK:((b.d*b.g)>0?'0B8F6F':'C62828');
+          return [b.terr,b.label,...b.v.map(String),(b.d>0?'+':'')+b.d].map((c,ci,arr)=>({text:String(c),options:{bold:ci===0||ci===arr.length-1,color:ci===arr.length-1?cls:INK,fontFace:F,fontSize:11,align:ci<2?'left':'right',
+            border:[{type:'none'},{type:'none'},{type:'solid',pt:0.5,color:LINE},{type:'none'}]}}))}));
+        sl.addTable(td,{x:0.5,y:1.5,w:tw.reduce((a,b)=>a+b,0),colW:tw,rowH:0.34,margin:[0.03,0.08,0.03,0.08]});footer(sl,n);}
+      sl=pptx.addSlide();n++;head(sl,`What changed: ${chd.A.label} → ${chd.B.label}`,`${UNIT1[VIEW]} · territory: ${terr}`);
+      chd.counts.forEach(([l,v],i)=>{
+        const x=0.5+i*2.5;
+        sl.addShape(pptx.ShapeType.roundRect,{x,y:1.5,w:2.3,h:1.2,fill:{color:'F4F6F7'},line:{color:LINE,width:1},rectRadius:0.1});
+        sl.addText(String(v),{x:x+0.15,y:1.55,w:2,h:0.65,fontSize:28,bold:true,color:INK,fontFace:F});
+        sl.addText(l,{x:x+0.15,y:2.15,w:2,h:0.4,fontSize:12,color:MUT,fontFace:F});
+      });
+      const cr=chd.rows.slice(0,11),cut2=(t,m)=>t.length>m?t.slice(0,m-1)+'…':t;
+      if(cr.length){
+        const ct=[['Change','Site (PLA ID · name)','Territory','Ageing','Support needed'].map(h=>({text:h,options:{bold:true,fill:{color:HF},color:HC,fontFace:F,fontSize:11}}))].concat(cr.map(x=>
+          [x.type,cut2(x.site,46),x.terr,x.age==null?'':String(x.age),cut2(x.support,36)].map((c,ci)=>({text:c,options:{color:INK,fontFace:F,fontSize:10.5,align:ci===3?'right':'left',border:[{type:'none'},{type:'none'},{type:'solid',pt:0.5,color:LINE},{type:'none'}]}}))));
+        sl.addTable(ct,{x:0.5,y:2.95,w:12.3,colW:[1.9,4.6,1.3,0.9,3.6],rowH:0.3,margin:[0.03,0.08,0.03,0.08]});
+        if(chd.rows.length>cr.length)sl.addText(`Showing ${cr.length} of ${chd.rows.length} changes. The full list is in the Excel report.`,{x:0.5,y:6.65,w:12.3,h:0.3,fontSize:10,color:MUT,fontFace:F});
+      }
+      footer(sl,n);
+    }
+    // pivots (all territories); skip the wide weekly one and the custom one
+    Object.entries(PIVOTS).filter(([name])=>!/^Weekly|^Custom/.test(name)).forEach(([name,aoa])=>{
+      sl=pptx.addSlide();n++;head(sl,name.replace(/ x /,' × ').replace('Terr ','Territory ').replace('(Phys)','· physical sites').replace('(Logical)','· logical sites').replace('(PLA)','· unique PLA ID'),'All territories');
+      const cols=aoa[0].length,colW=[4.3].concat(Array(cols-1).fill(Math.min(2.2,(12.3-4.3)/(cols-1))));
+      const data=aoa.map((row,ri)=>row.map((c,ci)=>({text:String(c===0&&ri>0&&ci>0?'':c),options:{
+        bold:ri===0||ri===aoa.length-1||ci===cols-1,fill:{color:ri===0?HF:'FFFFFF'},color:ri===0?HC:INK,fontFace:F,fontSize:13,
+        align:ci===0?'left':'right',border:[{type:'none'},{type:'none'},{type:'solid',pt:0.75,color:LINE},{type:'none'}]}})));
+      sl.addTable(data,{x:0.5,y:1.5,w:colW.reduce((a,b)=>a+b,0),colW,rowH:0.36,margin:[0.04,0.1,0.04,0.1]});
+      footer(sl,n);
+    });
+    // sites waiting longest
+    const list=siteList(base,'').slice(0,14),cut=(t,m)=>t.length>m?t.slice(0,m-1)+'…':t;
+    sl=pptx.addSlide();n++;head(sl,'Sites waiting longest',`Top ${list.length} physical sites with logical sites not yet DONE TRFS, oldest first`);
+    const hdrs=['Physical site (PLA ID)','Site name (BCF)','Territory','Pending','Oldest (days)','Support needed'];
+    const t=[hdrs.map(h=>({text:h,options:{bold:true,fill:{color:HF},color:HC,fontFace:F,fontSize:11}}))].concat(list.map(o=>
+      [[...o.pla].join(', ')||'(no PLA ID)',cut([...o.bcfs].join(', '),34),o.terr,String(o.n),o.age<0?'':String(o.age),cut([...o.sup].join(', '),34)].map((c,ci)=>({text:c,options:{
+        color:INK,fontFace:F,fontSize:10.5,align:ci===3||ci===4?'right':'left',border:[{type:'none'},{type:'none'},{type:'solid',pt:0.5,color:LINE},{type:'none'}]}}))));
+    sl.addTable(t,{x:0.5,y:1.5,w:12.3,colW:[1.9,3.3,1.3,1,1.3,3.5],rowH:0.34,margin:[0.03,0.08,0.03,0.08]});
+    footer(sl,n);
+    await pptx.writeFile({fileName:'TRFS-weekly-report-'+today+'.pptx'});
+  }catch(e){alert('Could not build the PowerPoint report: '+e.message)}
+  btn.disabled=false;btn.textContent=old;
+}
+$('ppt').onclick=exportPPT;
+</script>
+</body>
+</html>
