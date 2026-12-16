@@ -128,7 +128,6 @@ table#hist button{padding:3px 10px;font-size:12px}
 </header>
 
 <main>
-  <div id="sharedStatus" class="notes" role="status" aria-live="polite"></div>
   <div id="empty" class="drop">
     <div style="font-size:16px;margin-bottom:6px"><b>Drop your Excel file here</b> or press <b>Upload Excel</b></div>
     <div>Reads the <b>SITES LIST</b> sheet (NOMINATION ID, TERRITORY, TRFS COMPLETION, STATUS, RETURNED DATE, AGEING, SUPPORT NEEDED, ...).<br>Pivot tables and graphs are built automatically.</div>
@@ -174,8 +173,10 @@ table#hist button{padding:3px 10px;font-size:12px}
           <div class="card"><h3>DONE TRFS vs Pending, week by week <span class="u"></span></h3><div class="cv" id="w8"><canvas id="c8"></canvas></div></div>
           <div class="card"><h3>Pending by territory, week by week <span class="u"></span> <span>· all territories</span></h3><div class="cv" id="w9"><canvas id="c9"></canvas></div></div>
           <div class="card"><h3>DONE TRFS by territory, week by week <span class="u"></span> <span>· all territories</span></h3><div class="cv" id="w12"><canvas id="c12"></canvas></div></div>
-          <div class="card"><h3>Pending ageing, week by week <span class="u"></span> <span>· days since returned</span></h3><div class="cv" id="w10"><canvas id="c10"></canvas></div></div>
-          <div class="card"><h3>Pending support needed, week by week <span class="u"></span></h3><div class="cv" id="w11"><canvas id="c11"></canvas></div></div>
+          <div class="card"><h3>Support needed, week by week <span class="u"></span> <span>· pending sites only, all</span></h3><div style="max-height:560px;overflow-y:auto"><div class="cv" id="w19"><canvas id="c19"></canvas></div></div></div>
+          <div id="cmpT17" class="grid" style="grid-column:1/-1"></div>
+          <div id="cmpT18" class="grid" style="grid-column:1/-1"></div>
+          <div class="card wide"><h3>Top return reasons, week by week <span class="u"></span> <span>· from REMARKS, pending sites only, all</span></h3><div style="max-height:560px;overflow-y:auto"><div class="cv" id="w20"><canvas id="c20"></canvas></div></div></div>
           <div class="card wide"><h3>Key figures, week by week <span class="u"></span></h3><div class="scroll" id="cmpkpi"></div></div>
           <div class="card wide"><h3>By territory, week by week <span class="u"></span> <span>· always shows every territory</span></h3><div class="scroll" id="cmpterr"></div></div>
           <div class="card wide"><h3 id="chgt">What changed</h3><div class="chg" id="chgc"></div><div class="scroll" id="chgl"></div></div>
@@ -365,7 +366,7 @@ function hash(str){let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charC
 const sigOf=rows=>hash(JSON.stringify(rows.map(r=>[r.nom,r.comp,r.terr,r.status,r.support,r.planned,r.ret]).sort()));
 function saveSnaps(){
   try{localStorage.setItem(SK,JSON.stringify(SNAPS.map(({id,label,asof,file,dups,total,sig,rows})=>({id,label,asof,file,dups,total,sig,rows}))));SNAP_ERR=''}
-  catch(e){SNAP_ERR='This browser could not store the weekly history (storage is full or blocked). It still works until you close the page, so press Export history to keep a backup file.'}
+  catch(e){SNAP_ERR='This browser is not allowing the tool to store data (blocked, private window or full).'}
   fhWrite();
 }
 const histPayload=()=>JSON.stringify({app:'bft-trfs-weekly',v:1,snaps:SNAPS.map(({id,label,asof,file,dups,total,sig,rows})=>({id,label,asof,file,dups,total,sig,rows}))});
@@ -421,6 +422,12 @@ async function fhReconnect(){
   }catch(e){FH_STATE='err'}
   renderFileBar();
 }
+function updHistNote(){
+  const fileOk=FH&&FH_STATE==='ok',el=$('histnote');if(!el)return;
+  el.innerHTML=fileOk?'<span>Your weeks are saved in the linked file, so they will come back whenever you open the tool.'+(SNAP_ERR?' (This browser itself is not storing data here, which is fine while the file is linked.)':'')+'</span>':
+    SNAP_ERR?`<span class="bad">${esc(SNAP_ERR)} Press <b>Link auto-save file</b> above to keep your data safe in a file.</span>`:
+    '<span>The history is stored in this browser only. Link an auto-save file (above) or use Export history now and then as a backup.</span>';
+}
 function renderFileBar(){
   let h;
   if(!FSA)h='<span>Auto-save to a file needs Chrome or Edge. Until then the history is kept in this browser; use Export history as a backup.</span>';
@@ -428,7 +435,7 @@ function renderFileBar(){
   else if(FH_STATE==='needperm')h=`<button class="fbtn primary" data-a="re">Reconnect auto-save file</button><span>Click once each time you open the tool so it can read and write <b>${esc(FH.name||'the file')}</b>.</span>`;
   else if(FH_STATE==='err')h=`<span class="bad">Could not write to ${esc(FH.name||'the file')}.</span><button class="fbtn" data-a="link">Choose another file</button>`;
   else h=`<span class="good">✔ Auto-saving to <b>${esc(FH.name||'file')}</b></span><span>Every upload is written to this file and loaded back when you open the tool.</span><button class="fbtn" data-a="link">Change file</button>`;
-  ['fbar','fbar2'].forEach(id=>{const e=$(id);if(e)e.innerHTML=h});
+  ['fbar','fbar2'].forEach(id=>{const e=$(id);if(e)e.innerHTML=h});updHistNote();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.fbtn');if(!b)return;if(b.dataset.a==='re')fhReconnect();else fhLink()});
 function loadSnaps(){
@@ -468,35 +475,6 @@ function importHistory(f){
     }catch(err){alert('Could not import this history file: '+err.message)}
   };
   r.readAsText(f);
-}
-async function loadSharedHistory(){
-  const status=$('sharedStatus');
-  try{
-    const res=await fetch('./shared-history.json?v='+Date.now(),{cache:'no-store'});
-    if(!res.ok)throw new Error('HTTP '+res.status);
-    const data=await res.json();
-    if(!data||data.app!=='bft-trfs-weekly'||!Array.isArray(data.snaps))throw new Error('invalid shared history file');
-    const shared=data.snaps.filter(x=>x&&x.id&&Array.isArray(x.rows));
-    /* The published file is authoritative. Do not keep browser-saved
-       versions that were edited or replaced under a different ID/signature. */
-    SNAPS=shared.slice().sort((a,b)=>String(a.asof).localeCompare(String(b.asof)));
-    SEL=SNAPS.slice(-4).map(x=>x.id);
-    if(shared.length){
-      saveSnaps();
-      const latest=shared.slice().sort((a,b)=>String(a.asof).localeCompare(String(b.asof))).pop();
-      const current=SNAPS.find(x=>x.id===latest.id)||SNAPS.find(x=>latest.sig&&x.sig===latest.sig);
-      if(current)openSnap(current.id);
-      status.textContent='Showing the public shared report. Anyone with this website link can view this data.';
-    }else if(SNAPS.length){
-      openSnap(SNAPS[SNAPS.length-1].id);
-      status.textContent='No shared weeks have been published yet; showing history saved in this browser only.';
-    }else{
-      status.textContent='No shared report has been published yet. Upload an Excel file to start building the dashboard.';
-    }
-  }catch(e){
-    if(SNAPS.length)openSnap(SNAPS[SNAPS.length-1].id);
-    status.textContent='Could not load the public shared report ('+e.message+').'+(SNAPS.length?' Showing history saved in this browser only.':'');
-  }
 }
 
 /* ---------- KPIs ---------- */
@@ -634,7 +612,8 @@ function renderDonuts(rows){
 
 /* ---------- week-over-week comparison ---------- */
 let SNAPMODE=false;
-const CMP_IDS=['c8','c9','c12','c10','c11'];
+const CMP_BASE=['c8','c9','c12','c19','c20'],CMP_IDS=[...CMP_BASE];   // CMP_IDS also lists the per-territory charts drawn on the fly
+const CMP_DYN=/^c(17|18)_/;
 const cmpWeeks=()=>SNAPS.filter(x=>SEL.includes(x.id)).slice(-8);
 const wcol=sn=>css('--s'+(SNAPS.indexOf(sn)%8+1));
 function kpiTable(){
@@ -680,7 +659,8 @@ function renderCompare(){
   renderHistory();
   const ok=ws.length>=2;
   $('cmpgrid').style.display=ok?'':'none';$('cmphint').style.display=ok?'none':'';
-  if(!ok){CMP_IDS.forEach(id=>{if(charts[id]){charts[id].destroy();delete charts[id]}});return}
+  Object.keys(charts).filter(k=>CMP_DYN.test(k)).forEach(k=>{charts[k].destroy();delete charts[k]});
+  if(!ok){CMP_IDS.forEach(id=>{if(charts[id]){charts[id].destroy();delete charts[id]}});$('cmpT17').innerHTML='';$('cmpT18').innerHTML='';CMP_IDS.length=0;CMP_IDS.push(...CMP_BASE);return}
   const E=ws.map(x=>({x,e:snapEnts(x)})),lab=ws.map(x=>x.label),EA=ws.map(x=>({x,e:snapEntsAll(x)}));
   const ds=(x,data)=>({label:x.label,data,backgroundColor:wcol(x),borderRadius:4,borderSkipped:'start',maxBarThickness:30});
   const pend=e=>e.filter(r=>r.comp!=='DONE TRFS');
@@ -692,14 +672,28 @@ function renderCompare(){
   const terrs=[...new Set(EA.flatMap(o=>o.e.map(r=>r.terr)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   draw('c9','bar',{labels:terrs,datasets:EA.map(o=>ds(o.x,terrs.map(t=>pend(o.e).filter(r=>r.terr===t).length)))},opts({legend:true,labels:true}));
   draw('c12','bar',{labels:terrs,datasets:EA.map(o=>ds(o.x,terrs.map(t=>o.e.filter(r=>r.terr===t&&r.comp==='DONE TRFS').length)))},opts({legend:true,labels:true}));
-  // c10: pending ageing buckets
-  draw('c10','bar',{labels:BUCKETS,datasets:E.map(o=>ds(o.x,BUCKETS.map(b=>pend(o.e).filter(r=>r.age!=null&&bucket(r.age)===b).length)))},opts({legend:true,labels:true}));
-  // c11: pending support needed (top 8 overall)
-  const tl=E.map(o=>new Map(tally(pend(o.e),r=>r.support,100).map(t=>[t.label.toLowerCase(),t])));
-  const tot=new Map();tl.forEach(m=>m.forEach((t,k)=>{const q=tot.get(k)||{label:t.label,n:0};q.n+=t.n;tot.set(k,q)}));
-  const top=[...tot.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,8);
-  draw('c11','bar',{labels:top.map(([k,t])=>t.label),datasets:E.map((o,i)=>ds(o.x,top.map(([k])=>(tl[i].get(k)||{n:0}).n)))},
-    opts({h:true,legend:true,labels:true}),Math.max(260,top.length*(ws.length*15+14)+80));
+  // c17 / c18: TRFS completion and Status, one chart per territory, weeks side by side
+  {
+    const comps=order('',[...new Set(EA.flatMap(o=>o.e.map(r=>r.comp)))]);
+    const sc={};EA.forEach(o=>o.e.forEach(r=>sc[r.status]=(sc[r.status]||0)+1));
+    const sts=Object.keys(sc).sort((a,b)=>sc[b]-sc[a]);
+    const tl=terrs.slice(0,6),card=(pre,i,title)=>`<div class="card"><h3>${title} <span style="font-weight:400">· ${esc(tl[i])}</span> <span class="u">(${esc(UNIT[VIEW])})</span></h3><div class="cv" id="w${pre}_${i}"><canvas id="c${pre}_${i}"></canvas></div></div>`;
+    $('cmpT17').innerHTML=tl.map((t,i)=>card(17,i,'TRFS completion by territory, week by week')).join('');
+    $('cmpT18').innerHTML=tl.map((t,i)=>card(18,i,'Status by territory, week by week')).join('');
+    tl.forEach((t,i)=>{
+      draw('c17_'+i,'bar',{labels:comps,datasets:EA.map(o=>ds(o.x,comps.map(c=>o.e.filter(r=>r.terr===t&&r.comp===c).length)))},opts({legend:true,labels:true}),280);
+      draw('c18_'+i,'bar',{labels:sts,datasets:EA.map(o=>ds(o.x,sts.map(c=>o.e.filter(r=>r.terr===t&&r.status===c).length)))},opts({h:true,legend:true,labels:true}),Math.max(260,sts.length*(ws.length*15+14)+80));
+    });
+    CMP_IDS.length=0;CMP_IDS.push(...CMP_BASE,...tl.map((t,i)=>'c17_'+i),...tl.map((t,i)=>'c18_'+i));
+  }
+  // c19 / c20: support needed and return reasons for sites still pending, every item, so progress shows
+  [['c19',r=>r.support],['c20',r=>r.rem]].forEach(([id,get])=>{
+    const tl=E.map(o=>new Map(tally(pend(o.e),get,500).map(t=>[t.label.toLowerCase(),t])));
+    const tot=new Map();tl.forEach(m=>m.forEach((t,k)=>{const q=tot.get(k)||{label:t.label,n:0};q.n+=t.n;tot.set(k,q)}));
+    const top=[...tot.entries()].sort((a,b)=>b[1].n-a[1].n);
+    draw(id,'bar',{labels:top.map(([k,t])=>t.label),datasets:E.map((o,i)=>ds(o.x,top.map(([k])=>(tl[i].get(k)||{n:0}).n)))},
+      opts({h:true,legend:true,labels:true}),Math.max(260,top.length*(ws.length*15+14)+80));
+  });
   // key figures table
   const kt=kpiTable();
   $('cmpkpi').innerHTML='<table><tr>'+kt.head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+kt.body.map(r=>{
@@ -727,7 +721,7 @@ function renderHistory(){
       <td><input type="text" class="hl" value="${esc(x.label)}"></td><td><input type="date" class="hd" value="${esc(x.asof)}"></td>
       <td class="wrap">${esc(x.file||'')}</td><td>${kp(x)}</td>
       <td style="white-space:nowrap">${x.id===CUR?'<b style="color:var(--s1)">● viewing</b>':'<button class="ho">Open</button>'} <button class="hx" title="Delete this saved week">Delete</button></td></tr>`).join('');
-  $('histnote').innerHTML=(SNAP_ERR?`<span class="bad">${esc(SNAP_ERR)}</span>`:'<span>The history is stored in this browser only. Use Export history now and then as a backup, and Import history to restore it.</span>');
+  updHistNote();
 }
 
 /* ---------- pivots ---------- */
@@ -879,8 +873,8 @@ $('theme').onclick=()=>{
 };
 {const t=lsGet('trfs_theme');if(t)document.documentElement.dataset.theme=t}
 $('print').onclick=()=>window.print();
-loadSnaps();
-loadSharedHistory().then(()=>{renderFileBar();fhInit()});
+loadSnaps();if(SNAPS.length)openSnap(SNAPS[SNAPS.length-1].id);
+renderFileBar();fhInit();
 let _t=null;
 window.addEventListener('beforeprint',()=>{_t=document.documentElement.dataset.theme;document.documentElement.dataset.theme='light';renderAll()});
 window.addEventListener('afterprint',()=>{if(_t)document.documentElement.dataset.theme=_t;else delete document.documentElement.dataset.theme;renderAll()});
@@ -894,7 +888,17 @@ function snapshotCharts(){
     const c=$(id),o=document.createElement('canvas');o.width=c.width;o.height=c.height;
     const x=o.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,o.width,o.height);x.drawImage(c,0,0);
     const d=charts[id].data;
-    out[id]={url:o.toDataURL('image/png'),w:c.clientWidth,h:c.clientHeight,title:$('w'+id.slice(1)).previousElementSibling.textContent,
+    let parts=null;
+    if(c.clientHeight>c.clientWidth*0.55){   // tall chart: cut into slices so each PowerPoint slide stays readable
+      const k=c.width/c.clientWidth,sh=Math.round(o.width/2.3);parts=[];
+      for(let y=0;y<o.height;y+=sh){
+        const hh=Math.min(sh,o.height-y),t=document.createElement('canvas');t.width=o.width;t.height=hh;
+        const tx=t.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,t.width,t.height);tx.drawImage(o,0,y,o.width,hh,0,0,o.width,hh);
+        parts.push({url:t.toDataURL('image/png'),w:o.width/k,h:hh/k});
+      }
+      if(parts.length<2)parts=null;
+    }
+    out[id]={url:o.toDataURL('image/png'),parts,w:c.clientWidth,h:c.clientHeight,title:$('w'+id.slice(1)).closest('.card').querySelector('h3').textContent,
       labels:d.labels.slice(),series:d.datasets.map(s=>({name:s.label||'Nominations',data:s.data.slice()}))};
   });
   if(prev)root.dataset.theme=prev;else delete root.dataset.theme;
@@ -1107,10 +1111,13 @@ async function exportPPT(){
     footer(sl,n);
     // 3.. one slide per graph
     ['c1','c3','c4','c2','c5','c6','c7',...CMP_IDS.filter(i=>snap[i])].forEach(id=>{
-      const s=snap[id];sl=pptx.addSlide();n++;
-      head(sl,s.title.replace(/\s+/g,' ').trim());
-      const W=12.3,H=5.4,r=s.w/s.h;let w=W,h=W/r;if(h>H){h=H;w=H*r}
-      sl.addImage({data:s.url,x:0.5+(W-w)/2,y:1.45,w,h});footer(sl,n);
+      const s=snap[id],pl=s.parts&&s.parts.length>1?s.parts:[{url:s.url,w:s.w,h:s.h}];
+      pl.forEach((pt,pi)=>{
+        if(pi||false){} sl=pptx.addSlide();n++;
+        head(sl,s.title.replace(/\s+/g,' ').trim()+(pl.length>1?` (${pi+1}/${pl.length})`:''));
+        const W=12.3,H=5.4,r=pt.w/pt.h;let w=W,h=W/r;if(h>H){h=H;w=H*r}
+        sl.addImage({data:pt.url,x:0.5+(W-w)/2,y:1.45,w,h});footer(sl,n);
+      });
     });
     // week-over-week figures and changes
     const kt=kpiTable(),chd=changesData();
