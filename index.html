@@ -475,7 +475,7 @@ async function loadSharedHistory(){
     const res=await fetch('./shared-history.json?v='+Date.now(),{cache:'no-store'});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const data=await res.json();
-    if(!data||data.app!=='bft-to-trfs-weekly'||!Array.isArray(data.snaps))throw new Error('invalid shared history file');
+    if(!data||data.app!=='bft-trfs-weekly'||!Array.isArray(data.snaps))throw new Error('invalid shared history file');
     const shared=data.snaps.filter(x=>x&&x.id&&Array.isArray(x.rows));
     const sharedIds=new Set(shared.map(x=>x.id)),sharedSigs=new Set(shared.map(x=>x.sig).filter(Boolean));
     SNAPS=SNAPS.filter(x=>!sharedIds.has(x.id)&&!(x.sig&&sharedSigs.has(x.sig)));
